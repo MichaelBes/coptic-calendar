@@ -129,6 +129,8 @@
   .soonIn { font-size: 12.5px; color: var(--accent); font-weight: 600; white-space: nowrap; }
   dialog#syn { border: 0; padding: 0; border-radius: 18px; width: calc(100% - 24px); max-width: 620px; max-height: 86vh; background: var(--card); color: var(--ink); box-shadow: 0 20px 60px rgba(0,0,0,.3); }
   dialog#syn::backdrop { background: rgba(20,10,8,.45); }
+  dialog#syn, .synBody { overscroll-behavior: contain; }
+  body.locked { position: fixed; left: 0; right: 0; overflow: hidden; }
   .synHead { position: sticky; top: 0; background: var(--card); display: flex; align-items: center; gap: 6px; padding: 12px 10px; border-bottom: 1px solid var(--line); }
   .synT { flex: 1; text-align: center; } .synT div { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 700; font-size: 22px; } .synT small { color: var(--muted); }
   .synNav, .synX { border: 0; background: var(--bg); color: var(--ink); width: 38px; height: 38px; border-radius: 50%; font-size: 22px; line-height: 1; cursor: pointer; flex: none; }
@@ -1310,7 +1312,12 @@
           : `<p class="m" style="padding:16px 0">No commemorations listed for this day.</p>`);
       $("synBody").scrollTop = 0;
     }
-    const open = () => { day = todayUTC; show(); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); };
+    // Keep the page behind the pop-up still while it's open (iPhone otherwise scrolls it)
+    let savedY = 0;
+    const lock = () => { savedY = window.scrollY; document.body.style.top = -savedY + "px"; document.body.classList.add("locked"); };
+    const unlock = () => { if (!document.body.classList.contains("locked")) return; document.body.classList.remove("locked"); document.body.style.top = ""; window.scrollTo(0, savedY); };
+    dlg.addEventListener("close", unlock);
+    const open = () => { day = todayUTC; show(); lock(); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); };
     $("today").onclick = open;
     $("synPrev").onclick = () => { day = new Date(day - DAYMS); show(); };
     $("synNext").onclick = () => { day = new Date(+day + DAYMS); show(); };
