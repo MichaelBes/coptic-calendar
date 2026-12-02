@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Post maker · Coptic Feast Calendar</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
+  body { margin: 0; background: #e9e4dc; font: 15px/1.45 Inter, system-ui, sans-serif; color: #2a1f1a; }
+  .bar { position: sticky; top: 0; z-index: 2; background: #fffdf9; border-bottom: 1px solid #e8dccd; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .bar input, .bar select { font: inherit; font-size: 16px; padding: 7px 9px; border-radius: 9px; border: 1px solid #e8dccd; background: #fff; }
+  .bar button { font: inherit; font-weight: 600; padding: 9px 14px; border: 0; border-radius: 9px; background: #7b1e2b; color: #fff; cursor: pointer; }
+  .bar button.alt { background: #2a1f1a; }
+  .bar .msg { color: #7a6a5f; font-size: 13px; width: 100%; }
+  .stage { padding: 16px; display: flex; justify-content: center; }
+  .scaler { transform-origin: top left; }
+  /* ---------- the post itself (exact Instagram size) ---------- */
+  .post { width: 1080px; height: 1350px; background: #f7f2ea; color: #2a1f1a; position: relative; overflow: hidden; font-family: Inter, sans-serif; }
+  .post.story { height: 1920px; }
+  .top { position: absolute; left: 90px; right: 90px; top: 92px; display: flex; align-items: center; gap: 24px; }
+  .top img { width: 96px; height: 96px; }
+  .kick { font: 600 27px Inter; letter-spacing: .14em; text-transform: uppercase; color: #7b1e2b; }
+  .when { font: 500 27px Inter; color: #7a6a5f; margin-top: 6px; }
+  .main { position: absolute; left: 90px; right: 90px; top: 290px; }
+  .story .main { top: 420px; }
+  .name { font: 700 84px/1.02 "Cormorant Garamond", Georgia, serif; margin: 0 0 30px; letter-spacing: -.3px; }
+  .text { font: 400 34px/1.5 Inter; color: #4a3b33; margin: 0; }
+  .also { margin-top: 44px; padding-top: 30px; border-top: 2px solid #e1d3c2; }
+  .also b { font: 600 25px Inter; letter-spacing: .12em; text-transform: uppercase; color: #7a6a5f; display: block; margin-bottom: 12px; }
+  .also div { font: 500 30px/1.45 Inter; color: #2a1f1a; }
+  .foot { position: absolute; left: 0; right: 0; bottom: 64px; text-align: center; font: 600 30px Inter; color: #7b1e2b; }
+  .story .foot { bottom: 150px; }
+  .foot small { display: block; font: 500 24px Inter; color: #7a6a5f; margin-top: 6px; }
+  .story .top { top: 150px; } .story .top img { width: 120px; height: 120px; } .story .kick { font-size: 32px; } .story .when { font-size: 32px; }
+  .story .name { font-size: 104px; margin-bottom: 40px; } .story .text { font-size: 42px; line-height: 1.5; }
+  .story .also b { font-size: 29px; } .story .also div { font-size: 36px; } .story .foot { font-size: 36px; } .story .foot small { font-size: 28px; }
+  .accent { position: absolute; left: 0; top: 0; bottom: 0; width: 18px; background: #7b1e2b; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <input type="date" id="date" aria-label="Date">
+  <select id="fmt" aria-label="Format"><option value="post">Post (1080×1350)</option><option value="story">Story (1080×1920)</option></select>
+  <button id="dl" type="button">Download image</button>
+  <button id="cap" class="alt" type="button">Copy caption</button>
+  <div class="msg" id="msg">Pick a date, then download the image and copy the caption.</div>
+</div>
+<div class="stage"><div class="scaler" id="scaler">
+  <div class="post" id="post">
+    <div class="accent"></div>
+    <div class="top"><img src="logo-app.svg" alt=""><div><div class="kick">Today in the Synaxarium</div><div class="when" id="when"></div></div></div>
+    <div class="main"><h1 class="name" id="name"></h1><p class="text" id="text"></p><div class="also" id="also"></div></div>
+    <div class="foot">Read the full story at copticcalendar.com<small>Link in bio</small></div>
+  </div>
+</div></div>
+<script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
+<script>
+// Coptic calendar core: date math, feasts, fasts, saint groups, .ics output.
+// Works in the browser (window.CopticCore) and in Node (module.exports).
+(function (root) {
+  "use strict";
+
+  const MONTHS = ["Thout", "Paopi", "Hathor", "Koiak", "Tobi", "Meshir", "Paremhat",
+    "Parmouti", "Pashons", "Paoni", "Epip", "Mesori", "Nasie"];
+
+  // ---------- Date math (all dates as UTC-midnight Date objects) ----------
+  function jdnToDate(jdn) {
+    // Julian Day Number -> Gregorian (Fliegel & Van Flandern)
+    let l = jdn + 68569;
+    const n = Math.floor((4 * l) / 146097);
+    l = l - Math.floor((146097 * n + 3) / 4);
+    const i = Math.floor((4000 * (l + 1)) / 1461001);
+    l = l - Math.floor((1461 * i) / 4) + 31;
+    const j = Math.floor((80 * l) / 2447);
+    const day = l - Math.floor((2447 * j) / 80);
+    l = Math.floor(j / 11);
+    const month = j + 2 - 12 * l;
+    const year = 100 * (n - 49) + i + l;
+    return new Date(Date.UTC(year, month - 1, day));
+  }
+  function copticToDate(cy, cm, cd) {
+    return jdnToDate(1825029 + 365 * (cy - 1) + Math.floor(cy / 4) + 30 * (cm - 1) + cd);
+  }
+  const isCopticLeap = (cy) => cy % 4 === 3;
+  // Gregorian (UTC midnight) -> { cy, cm, cd }
+  function dateToCoptic(d) {
+    const jdn = Math.floor(d.getTime() / 86400000) + 2440588; // days since 1970-01-01 + JDN of that day
+    const start = (cy) => 1825029 + 365 * (cy - 1) + Math.floor(cy / 4) + 1;
+    let cy = Math.floor((4 * (jdn - 1825030) + 1463) / 1461);
+    if (start(cy) > jdn) cy--; if (start(cy + 1) <= jdn) cy++;
+    const day = jdn - start(cy);
+    return { cy, cm: Math.floor(day / 30) + 1, cd: (day % 30) + 1 };
+  }
+  function addDays(d, n) { return new Date(d.getTime() + n * 86400000); }
+  function ymd(d) { return d.toISOString().slice(0, 10); }
+
+  // Coptic (Alexandrian) Pascha for a Gregorian year: Julian computus + 13 days (valid 1900–2099)
+  function pascha(year) {
+    const a = year % 4, b = year % 7, c = year % 19;
+    const d = (19 * c + 15) % 30;
+    const e = (2 * a + 4 * b - d + 34) % 7;
+    const month = Math.floor((d + e + 114) / 31);
+    const day = ((d + e + 114) % 31) + 1;
+    return addDays(new Date(Date.UTC(year, month - 1, day)), 13);
+  }
+
+  // Every Gregorian date in [startYear, endYear] for a fixed Coptic month/day
+  function fixedOccurrences(cm, cd, startYear, endYear) {
+    const out = [];
+    for (let cy = startYear - 285; cy <= endYear - 283; cy++) {
+      if (cm === 13 && cd === 6 && !isCopticLeap(cy)) continue;
+      const g = copticToDate(cy, cm, cd);
+      const y = g.getUTCFullYear();
+      if (y >= startYear && y <= endYear) out.push({ date: g, cy });
+    }
+    return out;
+  }
+  const copticLabel = (cm, cd) => `${MONTHS[cm - 1]} ${cd}`;
+
+  // ---------- Church calendar categories ----------
+  // Fixed: [cm, cd, title, note]; movable: offset from Pascha
+  const CATEGORIES = {
+    major: {
+      label: "Major feasts of the Lord",
+      hint: "The 7 major Lordly feasts",
+      fixed: [
+        [7, 29, "Feast of the Annunciation", "Major feast of the Lord"],
+        [4, 29, "Feast of the Nativity (Christmas)", "Major feast of the Lord", "nativity"],
+        [5, 11, "Feast of Theophany (Epiphany)", "Major feast of the Lord"],
+      ],
+      movable: [
+        [-7, "Palm Sunday", "Major feast of the Lord"],
+        [0, "Feast of the Resurrection (Pascha)", "Major feast of the Lord"],
+        [39, "Feast of the Ascension", "Major feast of the Lord"],
+        [49, "Feast of Pentecost", "Major feast of the Lord"],
+      ],
+    },
+    minor: {
+      label: "Minor feasts of the Lord",
+      hint: "The 7 minor Lordly feasts",
+      fixed: [
+        [5, 6, "Feast of the Circumcision", "Minor feast of the Lord"],
+        [5, 13, "Feast of the Wedding at Cana", "Minor feast of the Lord"],
+        [6, 8, "Feast of the Entry into the Temple", "Minor feast of the Lord"],
+        [9, 24, "Feast of the Entry of the Lord into Egypt", "Minor feast of the Lord"],
+        [12, 13, "Feast of the Transfiguration", "Minor feast of the Lord"],
+      ],
+      movable: [
+        [-3, "Covenant Thursday", "Minor feast of the Lord"],
+        [7, "Thomas Sunday", "Minor feast of the Lord"],
+      ],
+    },
+    fasts: {
+      label: "Fasts: start and end",
+      hint: "Nineveh, Great Lent, Apostles, St. Mary, Nativity",
+      fixed: [
+        [12, 1, "Fast of St. Mary begins", "Through Mesori 15"],
+        [12, 15, "Fast of St. Mary ends", "Feast of the Assumption is tomorrow"],
+        [3, 16, "Nativity Fast begins", "43 days, through Koiak 28 (Jan 6)"],
+      ],
+      movable: [
+        [-69, "Fast of Nineveh begins", "Three days, Monday to Wednesday"],
+        [-67, "Fast of Nineveh ends", "Jonah's Passover is tomorrow"],
+        [-55, "Great Lent begins", "55 days including Holy Week"],
+        [-1, "Great Lent ends", "Holy Saturday (Apocalypse Night). The Feast of the Resurrection is tomorrow"],
+        [50, "Apostles' Fast begins", "Through Epip 4"],
+      ],
+      special: ["nativityFastEnd", "apostlesFastEnd"],
+    },
+    paramoun: {
+      label: "Paramoun days",
+      hint: "Strict fasting days before Nativity and Theophany",
+      fixed: [[5, 10, "Paramoun of Theophany", "Strict fast before the Feast of Theophany"]],
+      special: ["nativityParamoun"],
+    },
+    other: {
+      label: "Other Church days",
+      hint: "Nayrouz, Cross feasts, Holy Week, Jonah's Passover, Assumption, Apostles",
+      fixed: [
+        [1, 1, "Feast of El-Nayrouz (Coptic New Year)", ""],
+        [1, 17, "Feast of the Cross", "Thout 17–19"],
+        [7, 10, "Feast of the Cross (Paremhat 10)", ""],
+        [12, 16, "Feast of the Assumption of St. Mary", ""],
+        [11, 5, "Feast of the Apostles (Sts. Peter and Paul)", "End of the Apostles' Fast"],
+      ],
+      movable: [
+        [-66, "Jonah's Passover", ""],
+        [-8, "Lazarus Saturday", ""],
+        [-2, "Good Friday", ""],
+      ],
+    },
+    joyous29: {
+      label: "Joyous 29th of each Coptic month",
+      hint: "Monthly commemoration of the Annunciation, Nativity and Resurrection (not in Tobi or Meshir)",
+    },
+  };
+
+  function churchEvents(cat, startYear, endYear) {
+    const def = CATEGORIES[cat];
+    const ev = [];
+    const push = (date, title, note, cm, cd) => {
+      const y = date.getUTCFullYear();
+      if (y < startYear || y > endYear) return;
+      ev.push({ date, title, desc: note, coptic: cm ? copticLabel(cm, cd) : "", cat });
+    };
+    if (cat === "joyous29") {
+      for (let cm = 1; cm <= 12; cm++) {
+        if (cm === 5 || cm === 6) continue; // not observed in Tobi and Meshir
+        for (const o of fixedOccurrences(cm, 29, startYear, endYear))
+          push(o.date, JOYOUS, "Monthly commemoration of the Annunciation, the Nativity and the Resurrection", cm, 29);
+      }
+      return ev;
+    }
+    for (const [cm, cd, title, note, flag] of def.fixed || []) {
+      for (const o of fixedOccurrences(cm, cd, startYear, endYear)) {
+        let date = o.date;
+        // The Church keeps the Nativity on Jan 7 even when Koiak 29 falls on Jan 8
+        if (flag === "nativity") date = new Date(Date.UTC(o.date.getUTCFullYear(), 0, 7));
+        push(date, title, note, cm, cd);
+      }
+    }
+    for (let y = startYear; y <= endYear; y++) {
+      const p = pascha(y);
+      for (const [off, title, note] of def.movable || []) push(addDays(p, off), title, note);
+      for (const s of def.special || []) {
+        if (s === "nativityFastEnd") push(new Date(Date.UTC(y, 0, 6)), "Nativity Fast ends", "Paramoun of the Nativity. Feast of the Nativity is tomorrow");
+        if (s === "nativityParamoun") push(new Date(Date.UTC(y, 0, 6)), "Paramoun of the Nativity", "Strict fast before the Feast of the Nativity");
+        if (s === "apostlesFastEnd") {
+          const end = fixedOccurrences(11, 4, y, y)[0];
+          if (end) push(end.date, "Apostles' Fast ends", "The Feast of the Apostles is tomorrow", 11, 4);
+        }
+      }
+    }
+    return ev;
+  }
+
+  // ---------- Saints ----------
+  // Consistent display titles ("Saint – occasion") for saints with several commemorations.
+  // Keyed by "month-day|title in the source file", so edits elsewhere in the file don't break it.
+  const M = (n) => "Archangel Michael – " + n, MARY = (n) => "St. Mary – " + n;
+  const TITLES = {
+    "1-12|Archangel Michael (Monthly Commemoration)": M("Monthly Commemoration"),
+    "2-12|Archangel Michael (Monthly Commemoration)": M("Monthly Commemoration"),
+    "3-12|The Honorable Archangel Michael": M("Annual Feast"),
+    "4-12|Archangel Michael": M("Monthly Commemoration"),
+    "5-12|The Commemoration of the Honorable Archangel Michael": M("Monthly Commemoration"),
+    "6-12|The Commemoration of the Honorable Archangel Michael": M("Monthly Commemoration"),
+    "7-12|The Monthly Commemoration of the Honorable Archangel Michael": M("Monthly Commemoration"),
+    "8-12|The Monthly Commemoration of the Honorable Archangel Michael": M("Monthly Commemoration"),
+    "9-12|The Monthly Commemoration of the Honorable Archangel Michael": M("Monthly Commemoration"),
+    "10-12|The Commemoration of the Archangel Michael": M("Consecration of His Church in Alexandria"),
+    "11-12|The Commemoration of the Archangel Michael": M("Monthly Commemoration"),
+    "12-12|Archangel Michael": M("Monthly Commemoration"),
+
+    "1-21|The Commemoration of the Virgin St. Mary, the Theotokos": MARY("Monthly Commemoration"),
+    "2-21|The Commemoration of the Holy Theotokos, the Virgin St. Mary": MARY("Monthly Commemoration"),
+    "3-21|The Commemoration of the Departure of the Virgin, the Holy Theotokos": MARY("Monthly Commemoration"),
+    "4-21|The Commemoration of the Virgin St. Mary, the Mother of God": MARY("Monthly Commemoration"),
+    "5-21|The Departure of the Virgin St. Mary, the Mother of God": MARY("Departure"),
+    "6-21|The Monthly Commemoration of the Holy Virgin St. Mary": MARY("Monthly Commemoration"),
+    "7-21|The Monthly Commemoration of the Theotokos, the Pure Virgin St. Mary": MARY("Monthly Commemoration"),
+    "8-21|The Monthly Commemoration of the Virgin Mary, the Mother of God": MARY("Monthly Commemoration"),
+    "9-21|The Monthly Commemoration of the Holy Pure Virgin St. Mary": MARY("Monthly Commemoration"),
+    "11-21|The Commemoration of the Lady Virgin St. Mary": MARY("Monthly Commemoration"),
+    "12-21|The Commemoration of the Virgin St. Mary, the Mother of God": MARY("Monthly Commemoration"),
+    "9-1|The Nativity of the Blessed Virgin Mary, the Mother of God": MARY("Nativity"),
+    "12-16|The Assumption of the Body of the Virgin St. Mary to Heaven": MARY("Assumption of Her Body"),
+    "7-16|The Apparition of the Virgin St. Mary in the Church of St. Demiana in Papadouplo, Shoubra, Cairo": MARY("Apparition at St. Demiana Church, Shoubra"),
+    "7-24|The Apparition of the Pure Virgin St. Mary on Her Church in Zeitoun": MARY("Apparition in Zeitoun"),
+    "10-21|The First Church Built for the Virgin Mary in Philippi": MARY("First Church Built in Her Name, Philippi"),
+    "10-21|The Miracle of the Melting of the Iron in Bartus, by the Prayers of the Virgin Mary": MARY("Miracle of the Melting Iron in Bartus"),
+
+    "8-23|St. George, the Prince of the Martyrs": "St. George – Martyrdom",
+    "3-7|The Consecration of the Church of St. George of Cappadocia, in the city of Lydda": "St. George – Consecration of His Church in Lydda",
+    "11-16|The Relocation of the Relics of St. George, the Great Martyr, to His Church in Old Cairo": "St. George – Relocation of His Relics to Old Cairo",
+
+    "8-30|St. Mark, the Evangelist": "St. Mark the Apostle – Martyrdom",
+    "2-30|The Appearance of the Holy Head of St. Mark the Evangelist and the Consecration of his Church": "St. Mark the Apostle – Appearance of His Head and Consecration of His Church",
+    "5-8|The Return of the Head of St. Mark the Apostle": "St. Mark the Apostle – Return of His Head",
+    "10-15|The Receiving of the Relics of St. Mark the Apostle, the Evangelist": "St. Mark the Apostle – Receiving of His Relics",
+    "10-17|The Return of the Relics of St. Mark the Apostle to the New St. Mark Cathedral, Abbassia, Cairo": "St. Mark the Apostle – Return of His Relics to St. Mark Cathedral, Abbassia",
+
+    "3-15|St. Mari-Mina, the Wonder-Worker": "St. Mina – Martyrdom",
+    "10-15|The Consecration of the Church of St. Mari Mina in Mariut": "St. Mina – Consecration of His Church in Mariut",
+    "11-1|The Consecration of the Church of the Great Mari Mina at Mount Abnoub": "St. Mina – Consecration of His Church at Mount Abnoub",
+
+    "3-25|St. Mercurius, known as Abu Saifain": "St. Abu Sefein – Martyrdom",
+    "10-9|The Relocation of the Relics of St. Mercurius Abu Safain to Cairo": "St. Abu Sefein – Relocation of His Relics to Cairo",
+    "11-25|The Consecration of the Church of St. Mercurius Abu-Seifein": "St. Abu Sefein – Consecration of His Church",
+
+    "5-13|St. Demiana": "St. Demiana – Martyrdom",
+    "9-12|The Consecration of the Church of St. Demiana": "St. Demiana – Consecration of Her Church",
+
+    "5-22|St. Anthony the Great": "St. Antony the Great – Departure",
+    "12-4|St. Anthony the Great (Antonius)": "St. Antony the Great – Consecration of His Church",
+
+    "3-13|The Honorable Archangel Gabriel": "Archangel Gabriel – Commemoration",
+    "4-22|The Honorable Archangel Gabriel": "Archangel Gabriel – Monthly Commemoration",
+    "7-30|The Commemoration of the Archangel Gabriel, the Announcer": "Archangel Gabriel – Commemoration",
+    "10-13|The Commemoration of the Archangel Gabriel the Announcer": "Archangel Gabriel – Commemoration",
+
+    "4-13|The Commemoration of the Honorable Archangel Raphael": "Archangel Raphael – Commemoration",
+    "13-3|The Archangel Raphael": "Archangel Raphael – Consecration of His Church",
+
+    "1-2|St. John the Baptist (Martyrdom)": "St. John the Baptist – Martyrdom",
+    "6-30|The Appearance of the Head of St. John the Baptist": "St. John the Baptist – Appearance of His Head",
+    "10-2|The Appearance of the Bodies of St. John the Baptist and Elisha the Prophet in Alexandria": "St. John the Baptist – Appearance of His Relics (with Elisha the Prophet)",
+    "10-30|The Nativity of St. John the Baptist": "St. John the Baptist – Nativity",
+
+    "11-8|St. Pishoy (Bishoy), the Beloved of Christ": "St. Pishoy – Departure",
+    "4-4|The Translocation of the Bodies of the Two Saints Anba Bishoy and Anba Paula": "St. Pishoy – Translocation of His Body (with St. Paul of Tammoh)",
+
+    "9-7|St. Athanasius, the Apostolic, 20th Pope of Alexandria": "St. Athanasius the Apostolic – Departure",
+    "1-30|The Commemoration of the Miracle that God Performed for St. Athanasius the Apostolic": "St. Athanasius the Apostolic – Commemoration of a Miracle",
+
+    "11-7|St. Shenouda, the Archimandrite": "St. Shenouda the Archimandrite – Departure",
+    "4-1|The Consecration of the Church of Saint Abba Shenouda, the Archimandrite": "St. Shenouda the Archimandrite – Consecration of His Church",
+
+    "7-27|St. Macarius the Great": "St. Macarius the Great – Departure",
+    "5-8|The Consecration of the Church of St. Macarius the Great": "St. Macarius the Great – Consecration of His Church",
+    "7-13|The Return of Sts. Macarius the Great and Macarius of Alexandria, from Exile": "St. Macarius the Great – Return from Exile (with St. Macarius of Alexandria)",
+    "12-19|The Return of the Body of St. Macarius the Great to His Monastery in Scetis": "St. Macarius the Great – Return of His Body to Scetis",
+
+    "11-23|St. Marina of Antioch": "St. Marina – Martyrdom",
+    "3-23|The Consecration of the Church of the Martyr, St. Marina": "St. Marina – Consecration of Her Church",
+
+    "5-1|St. Stephen, the Archdeacon": "St. Stephen the Archdeacon – Martyrdom",
+    "1-15|St. Stephen the Archdeacon (Translocation of the Body)": "St. Stephen the Archdeacon – Translocation of His Body",
+
+    "10-3|St. Abraam, Bishop of El Fayyom": "St. Abraam of Fayoum – Departure",
+    "5-9|St. Abraam, Bishop of El-Fayoum": "St. Abraam of Fayoum – Commemoration",
+  };
+
+  const JOYOUS = "Joyous 29th – Monthly Commemoration";
+
+  // Monthly repeaters (same title on many days) are shown as one row in the picker
+  function buildSeries(saints) {
+    const by = new Map();
+    for (const s of saints) if (/Monthly Commemoration$/.test(s.name)) {
+      if (!by.has(s.name)) by.set(s.name, []);
+      by.get(s.name).push(s);
+    }
+    const series = new Map();
+    for (const [name, list] of by) if (list.length > 1) series.set(name, { name, day: list[0].cd, members: list });
+    return series;
+  }
+
+  function flattenSaints(data) {
+    const list = [];
+    for (const key of Object.keys(data)) {
+      if (key.startsWith("_")) continue;
+      const [cm, cd] = key.split("-").map(Number);
+      data[key].forEach((e, i) => list.push({
+        id: `${key}#${i}`, cm, cd, name: TITLES[`${key}|${e.name}`] ||
+          (cd === 29 && /Three Major Feasts/.test(e.name) ? JOYOUS : e.name), source: e.name, summary: e.summary || "", hasHymn: !!e.hasHymn,
+      }));
+    }
+    list.sort((a, b) => a.cm - b.cm || a.cd - b.cd);
+    return list;
+  }
+
+  // Popular saints: one tap selects every commemoration of that saint
+  const GROUPS = [
+    ["Archangel Michael", /Archangel Michael/],
+    ["St. Mary, the Theotokos", /Virgin St\.? Mary|Theotokos|Virgin Mary|Lady Virgin/, /Joachim/],
+    ["St. George", /St\. George, the Prince|St\. George of Cappadocia|St\. George, the Great Martyr/],
+    ["St. Mark the Apostle", /(St\.|Head of St\.) Mark,? the (Apostle|Evangelist)/],
+    ["St. Mina (Mari Mina)", /Mari.?Mina/],
+    ["St. Abu Sefein (Mercurius)", /Abu.?S[ae]i?f/],
+    ["St. Demiana", /^St\. Demiana$|Church of St\. Demiana$/],
+    ["St. Antony the Great", /Anthony the Great/],
+    ["Archangel Gabriel", /Archangel Gabriel/],
+    ["Archangel Raphael", /Archangel Raphael/],
+    ["St. John the Baptist", /John the Baptist/, /Elizabeth/],
+    ["Sts. Peter and Paul", /Peter and Paul, the Apostles/],
+    ["St. Paul the First Hermit", /Paul, the First Hermit/],
+    ["St. Pishoy", /Pishoy \(Bishoy\)|Anba Bishoy/],
+    ["St. Moses the Black", /Moses the Ethiopian/],
+    ["St. Athanasius the Apostolic", /Athanasius,? the Apostolic/],
+    ["St. Cyril of Alexandria", /Cyril of Alexandria/],
+    ["St. Shenouda the Archimandrite", /Shenouda,? the Archimandrite|Abba Shenouda, the/, /Disciple/],
+    ["St. Macarius the Great", /Macarius the Great/],
+    ["St. Marina", /Marina of Antioch|Martyr, St\. Marina/],
+    ["St. Stephen the Archdeacon", /Stephen,? the Archdeacon/],
+    ["St. Abraam of Fayoum", /St\. Abraam, Bishop/],
+    ["St. Takla Haymanot", /Takla Haymanot/],
+    ["St. Verena", /St\. Verena/],
+    ["St. Abanoub (Apa-Noub)", /Apa-Noub of Nahisah/],
+    ["Pope Kyrillos VI", /K[iy]r[iyo]ll?os VI\b|Cyril VI\b/],
+    ["Pope Shenouda III", /Shenouda III/],
+    ["Fr. Pishoy Kamel", /Pishoy Kamel/],
+    ["Archdeacon Habib Girgis", /Habib Girgis/],
+    ["St. Sidhom Bishay", /Sidhom Bishay/],
+    ["Martyrs of Libya", /Martyrs of Libya/],
+  ];
+  function buildGroups(saints) {
+    return GROUPS.map(([name, re, excl]) => ({
+      name,
+      ids: saints.filter((s) => re.test(s.source) && !(excl && excl.test(s.source))).map((s) => s.id),
+    })).filter((g) => g.ids.length);
+  }
+
+  // Spelling-insensitive search: "Kyrillos" finds "Kyrollos", "Abanoub" finds "Apa-Noub", etc.
+  const ALIASES = [
+    [/k[iy]r[iyo]ll?os|cyril/g, "kyrillos"], [/a[bp]a?n[ou]u?b/g, "abanoub"], [/[pb]ish[ao]?[yi]/g, "pishoy"],
+    [/anth?ony|antonius/g, "antony"], [/m[ie]na\b/g, "mina"], [/g[iu]*rg[iu]s|guirguis|ga'orgi/g, "george"],
+    [/d[ie]m[iy]ana/g, "demiana"], [/abu.?s[ae]i?fe?[iy]?n|mercurius/g, "abusefein"], [/te?k[lh]a|tekle/g, "takla"],
+    [/marcus/g, "mark"], [/boctor/g, "victor"], [/moisis|moisees/g, "moses"], [/abra(a|ha)m/g, "abraam"],
+  ];
+  function normalize(text) {
+    let t = String(text).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+    t = t.replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ");
+    t = t.replace(/\b(apa|aba|abba|anba) (n[ou]u?b)/g, "$1$2"); // "Apa Noub" -> "Apanoub"
+    for (const [re, to] of ALIASES) t = t.replace(re, to);
+    return t;
+  }
+  function matches(saint, query) {
+    if (!saint._norm) saint._norm = normalize(saint.name + " " + saint.source + " " + copticLabel(saint.cm, saint.cd));
+    return normalize(query).split(" ").filter(Boolean).every((w) => saint._norm.includes(w));
+  }
+
+  // Ids for just the named groups (cheaper than building every group)
+  function groupIds(saints, names) {
+    const out = new Set();
+    for (const [name, re, excl] of GROUPS) {
+      if (!names.includes(name)) continue;
+      for (const s of saints) if (re.test(s.source) && !(excl && excl.test(s.source))) out.add(s.id);
+    }
+    return out;
+  }
+
+  function saintEvents(saints, ids, startYear, endYear) {
+    const set = new Set(ids);
+    const ev = [];
+    for (const s of saints) {
+      if (!set.has(s.id)) continue;
+      for (const o of fixedOccurrences(s.cm, s.cd, startYear, endYear))
+        ev.push({ date: o.date, title: s.name, desc: (s.source !== s.name ? "Coptic Reader: " + s.source + "\n\n" : "") + s.summary, coptic: copticLabel(s.cm, s.cd), cat: "saint", sid: s.id });
+    }
+    return ev;
+  }
+
+  function buildEvents({ saints, saintIds, categories, startYear, endYear }) {
+    let ev = saintEvents(saints, saintIds, startYear, endYear);
+    for (const c of categories) {
+      let add = churchEvents(c, startYear, endYear);
+      // Koiak 29 and Paremhat 29 are the feasts themselves; don't double up when major feasts are on
+      if (c === "joyous29" && categories.includes("major"))
+        add = add.filter((e) => e.coptic !== "Koiak 29" && e.coptic !== "Paremhat 29");
+      ev = ev.concat(add);
+    }
+    // Drop exact duplicates (same day + same title)
+    const seen = new Set();
+    ev = ev.filter((e) => { const k = ymd(e.date) + "|" + e.title; if (seen.has(k)) return false; seen.add(k); return true; });
+    ev.sort((a, b) => a.date - b.date || a.title.localeCompare(b.title));
+    return ev;
+  }
+
+  // ---------- iCalendar ----------
+  function icsEscape(s) {
+    return String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  }
+  const u8len = (cp) => (cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4);
+  function fold(line) {
+    // Fold at 75 octets without splitting UTF-8 characters
+    if (line.length <= 25) return line;
+    if (!/[^\x00-\x7f]/.test(line)) { // ASCII fast path
+      if (line.length <= 75) return line;
+      const parts = [line.slice(0, 75)];
+      for (let i = 75; i < line.length; i += 74) parts.push(line.slice(i, i + 74));
+      return parts.join("\r\n ");
+    }
+    let total = 0;
+    for (const ch of line) total += u8len(ch.codePointAt(0));
+    if (total <= 75) return line;
+    const parts = []; let cur = ""; let len = 0; let limit = 75;
+    for (const ch of line) {
+      const n = u8len(ch.codePointAt(0));
+      if (len + n > limit) { parts.push(cur); cur = ""; len = 0; limit = 74; }
+      cur += ch; len += n;
+    }
+    parts.push(cur);
+    return parts.join("\r\n ");
+  }
+  function hash(str) {
+    let h = 5381; for (let i = 0; i < str.length; i++) h = ((h * 33) ^ str.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  }
+  const isFast = (e) => e.cat === "fasts" || e.cat === "paramoun";
+  // opts.eve: { hour: 18, mode: "alarm" | "events" }
+  //   alarm  – Apple: an alert on each all-day event at <hour> the evening before
+  //   events – Google (which drops alerts from imported files): one short timed "Eve of…" entry per evening
+  function toICS(events, calName, opts) {
+    const eve = opts && opts.eve;
+    // Subscribed feeds carry the owner's edit link on every event, so it can't get lost
+    const link = opts && opts.editUrl;
+    const footer = link ? "Change your saints: " + link : "";
+    const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+    const d8 = (d) => ymd(d).replace(/-/g, "");
+    const hh = (h) => String(h).padStart(2, "0");
+    const lines = [
+      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Coptic Feast Calendar//EN", "CALSCALE:GREGORIAN",
+      "METHOD:PUBLISH", "X-WR-CALNAME:" + icsEscape(calName || "Coptic Calendar"),
+    ];
+    // Subscribed feeds: ask calendar apps to check for updates every few hours
+    if (link) lines.push("X-WR-CALDESC:" + icsEscape("Change your saints: " + link));
+    if (opts && opts.refreshHours) lines.push(
+      "REFRESH-INTERVAL;VALUE=DURATION:PT" + opts.refreshHours + "H",
+      "X-PUBLISHED-TTL:PT" + opts.refreshHours + "H"
+    );
+    for (const e of events) {
+      const desc = [e.coptic ? "Coptic date: " + e.coptic : "", e.desc, footer].filter(Boolean).join("\n\n");
+      lines.push(
+        "BEGIN:VEVENT",
+        "UID:" + d8(e.date) + "-" + hash(e.title) + "@coptic-feast-calendar",
+        "DTSTAMP:" + stamp,
+        "DTSTART;VALUE=DATE:" + d8(e.date),
+        "DTEND;VALUE=DATE:" + d8(addDays(e.date, 1)),
+        "SUMMARY:" + icsEscape(e.title),
+        desc ? "DESCRIPTION:" + icsEscape(desc) : null,
+        link ? "URL:" + link : null,
+        "TRANSP:TRANSPARENT"
+      );
+      if (eve && eve.mode === "alarm") lines.push(
+        "BEGIN:VALARM", "ACTION:DISPLAY",
+        "DESCRIPTION:" + icsEscape((isFast(e) ? "Tomorrow: " : "Tonight begins: ") + e.title),
+        "TRIGGER;RELATED=START:-PT" + (24 - eve.hour) + "H",
+        "END:VALARM"
+      );
+      lines.push("END:VEVENT");
+    }
+    if (eve && eve.mode === "events") {
+      // One entry per evening, listing everything that begins that night
+      const byDay = new Map();
+      for (const e of events) {
+        const k = ymd(e.date);
+        if (!byDay.has(k)) byDay.set(k, { date: e.date, titles: [], feasts: [], fasts: [] });
+        const d = byDay.get(k);
+        d.titles.push(e.title);
+        (isFast(e) ? d.fasts : d.feasts).push(e.title.replace(/ – Monthly Commemoration$/, ""));
+      }
+      for (const { date, titles, feasts, fasts } of byDay.values()) {
+        const ev = addDays(date, -1);
+        const summary = [feasts.length ? "Eve of " + feasts.join(" · ") : "", fasts.length ? "Tomorrow: " + fasts.join(" · ") : ""]
+          .filter(Boolean).join(" · ");
+        lines.push(
+          "BEGIN:VEVENT",
+          "UID:eve-" + d8(date) + "-" + hash(titles.join("|")) + "@coptic-feast-calendar",
+          "DTSTAMP:" + stamp,
+          "DTSTART:" + d8(ev) + "T" + hh(eve.hour) + "0000",
+          "DTEND:" + d8(ev) + "T" + hh(eve.hour) + "3000",
+          "SUMMARY:" + icsEscape(summary),
+          "DESCRIPTION:" + icsEscape("Tomorrow:\n• " + titles.join("\n• ") + (feasts.length ? "\n\nThe Coptic day begins at Vespers tonight." : "") + (footer ? "\n\n" + footer : "")),
+          link ? "URL:" + link : null,
+          "TRANSP:TRANSPARENT",
+          "END:VEVENT"
+        );
+      }
+    }
+    lines.push("END:VCALENDAR");
+    return lines.filter((l) => l !== null).map(fold).join("\r\n") + "\r\n";
+  }
+
+  const GROUP_NAMES = GROUPS.map((g) => g[0]);
+  const api = { MONTHS, CATEGORIES, GROUP_NAMES, dateToCoptic, copticToDate, pascha, fixedOccurrences, flattenSaints, buildGroups, groupIds, buildSeries, matches, buildEvents, toICS, ymd, copticLabel };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.CopticCore = api;
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
+(async function () {
+  const C = window.CopticCore, $ = (id) => document.getElementById(id);
+  const saints = C.flattenSaints(await fetch("saints.json").then((r) => r.json()));
+  const q = new URLSearchParams(location.search);
+  const now = new Date();
+  const local = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  $("date").value = q.get("date") || local(now);
+  $("fmt").value = q.get("format") === "story" ? "story" : "post";
+
+  // Short excerpt: whole sentences, about 2–3 of them
+  function excerpt(t, max) {
+    const parts = t.match(/[^.!?]+[.!?]+(\s|$)/g) || [t];
+    let out = "";
+    for (const p of parts) { if ((out + p).length > max && out) break; out += p; }
+    if (out.length > max + 80) out = out.slice(0, max).replace(/\s+\S*$/, "") + "…";
+    return out.trim();
+  }
+  let current = null;
+  function render() {
+    const day = new Date($("date").value + "T00:00:00Z");
+    const c = C.dateToCoptic(day);
+    const list = saints.filter((s) => s.cm === c.cm && s.cd === c.cd);
+    const story = $("fmt").value === "story";
+    $("post").classList.toggle("story", story);
+    $("when").textContent = C.copticLabel(c.cm, c.cd) + " · " + day.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
+    const main = list[0];
+    $("name").textContent = main ? main.name : "No commemoration listed";
+    const max = story ? 620 : (list.length > 2 ? 360 : 440);
+    $("text").textContent = main ? excerpt(main.summary, max) : "";
+    const others = list.slice(1, story ? 5 : 3);
+    $("also").innerHTML = others.length ? "<b>Also remembered today</b>" + others.map((s) => `<div>${s.name.replace(/[<>&]/g, "")}</div>`).join("") : "";
+    $("also").style.display = others.length ? "" : "none";
+    current = { day, c, list, main };
+    fit();
+  }
+  function fit() {
+    const w = Math.min(window.innerWidth - 32, 540), s = w / 1080;
+    $("scaler").style.transform = `scale(${s})`;
+    $("scaler").parentElement.style.height = ($("post").offsetHeight * s + 32) + "px";
+    $("scaler").style.width = "1080px";
+  }
+  function caption() {
+    const { day, c, list, main } = current;
+    if (!main) return "";
+    const names = list.map((s) => s.name);
+    const date = day.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
+    return `Today, ${C.copticLabel(c.cm, c.cd)} (${date}), the Coptic Orthodox Church remembers ${names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0]}.\n\n` +
+      `${excerpt(main.summary, 500)}\n\n` +
+      `Read the full story and add your saints' feast days to your calendar: link in bio.\n\n` +
+      `#CopticOrthodox #Synaxarium #CopticSaints #OrthodoxChristian #SaintOfTheDay #CopticChurch`;
+  }
+  $("date").onchange = render; $("fmt").onchange = render; window.onresize = fit;
+  $("cap").onclick = async () => { try { await navigator.clipboard.writeText(caption()); $("msg").textContent = "Caption copied."; } catch (e) { $("msg").textContent = "Couldn't copy. Select it from the box below."; } };
+  $("dl").onclick = async () => {
+    $("msg").textContent = "Making the image…";
+    try {
+      const node = $("post"), sc = $("scaler"), keep = sc.style.transform;
+      sc.style.transform = "none";
+      const url = await htmlToImage.toPng(node, { width: 1080, height: node.offsetHeight, pixelRatio: 1, cacheBust: true });
+      sc.style.transform = keep;
+      const a = document.createElement("a");
+      a.href = url; a.download = `coptic-saint-${$("date").value}-${$("fmt").value}.png`; a.click();
+      $("msg").textContent = "Image downloaded. Now copy the caption.";
+    } catch (e) { $("msg").textContent = "Couldn't make the image (" + e.message + "). Take a screenshot of the preview instead."; }
+  };
+  window.__caption = () => caption();
+  render();
+})();
+</script>
+</body>
+</html>

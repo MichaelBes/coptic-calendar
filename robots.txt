@@ -2,5 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /dev.html
 Disallow: /classic.html
+Disallow: /post.html
 
 Sitemap: https://copticcalendar.com/sitemap.xml
