@@ -843,6 +843,17 @@
     keyCache.set(saints, out);
     return out;
   }
+  // One-time update (Dec 2026): a calendar that has one day of a saint whose days are now grouped gets the rest of
+  // that saint's days. Saints with a shortcut button are left as picked (that button already offered all their days).
+  function fillSaints(saints, ids) {
+    const keys = saintKeys(saints), idx = saintIndex(saints), out = [...ids], have = new Set(ids);
+    for (const id of ids) {
+      const k = keys.get(id);
+      if (!k || GROUP_NAMES.includes(k)) continue;
+      for (const x of idx.get(k)) if (!have.has(x)) { have.add(x); out.push(x); }
+    }
+    return out;
+  }
   function saintIndex(saints) {   // saint name -> ids of all its feast days
     const m = new Map();
     for (const [id, k] of saintKeys(saints)) if (k) { if (!m.has(k)) m.set(k, []); m.get(k).push(id); }
@@ -992,7 +1003,7 @@
   }
 
   const GROUP_NAMES = GROUPS.map((g) => g[0]);
-  const api = { MONTHS, CATEGORIES, GROUP_NAMES, dateToCoptic, copticToDate, pascha, fixedOccurrences, flattenSaints, buildGroups, groupIds, currentGroupName, saintKeys, saintIndex, inStep1, buildSeries, matches, buildEvents, toICS, ymd, copticLabel };
+  const api = { MONTHS, CATEGORIES, GROUP_NAMES, dateToCoptic, copticToDate, pascha, fixedOccurrences, flattenSaints, buildGroups, groupIds, currentGroupName, saintKeys, saintIndex, inStep1, fillSaints, buildSeries, matches, buildEvents, toICS, ymd, copticLabel };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.CopticCore = api;
 })(typeof window !== "undefined" ? window : globalThis);
@@ -1308,6 +1319,12 @@
   const API = ((window.CFC_CONFIG && window.CFC_CONFIG.api) || "").replace(/\/+$/, "");
   let sub = null, savedJSON = "", busy = false;
   try { sub = JSON.parse(localStorage.getItem("cfc-sub") || "null"); savedJSON = localStorage.getItem("cfc-saved") || ""; } catch (e) {}
+  // One-time (Dec 2026): add the other days of saints picked before their days were grouped (the server does the same)
+  if (!state.filled) {
+    state.ids = C.fillSaints(saints, state.ids);
+    try { const sv = JSON.parse(savedJSON); if (sv && Array.isArray(sv.ids)) { sv.ids = C.fillSaints(saints, sv.ids); savedJSON = JSON.stringify(sv); } } catch (e) {}
+    state.filled = 1; save(); try { localStorage.setItem("cfc-saved", savedJSON); } catch (e) {}
+  }
   const picks = () => ({ cats: state.cats, groups: state.groups, ids: state.ids, eve: { on: state.eve, hour: state.eveHour, gmode: state.gmode } });
   const dirty = () => !!sub && JSON.stringify(picks()) !== savedJSON;
   function remember() {
