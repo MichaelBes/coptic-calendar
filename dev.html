@@ -14,15 +14,18 @@
   /* iPhone: no auto-zoom when tapping into text boxes (needs 16px+), and no double-tap zoom (pinch zoom still works) */
   html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
   input, select, textarea { font-size: 16px !important; }
-  :root { --bg:#f7f2ea; --card:#fffdf9; --ink:#2a1f1a; --muted:#7a6a5f; --line:#e8dccd; --accent:#7b1e2b; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#17120f; --card:#211a16; --ink:#f2e9df; --muted:#a8988a; --line:#3a2f28; --accent:#d8707d; } }
+  :root { --bg:#f7f2ea; --card:#fffdf9; --ink:#2a1f1a; --muted:#7a6a5f; --line:#e8dccd; --accent:#7b1e2b; --gold:#a87a22; --soft:#efe6da; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#17120f; --card:#211a16; --ink:#f2e9df; --muted:#a8988a; --line:#3a2f28; --accent:#d8707d; --gold:#d9b260; --soft:#2c241f; } }
+  [hidden] { display:none !important; }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui, -apple-system, sans-serif; }
   .wrap { max-width:640px; margin:0 auto; padding:20px 16px 40px; }
   a { color:var(--accent); }
   h1 { font-size:24px; margin:8px 0 4px; }
+  h2 { font-size:16px; margin:0 0 10px; }
   .m { color:var(--muted); font-size:13.5px; margin:0 0 14px; }
-  form { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; }
+  form, .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; }
+  .card { margin-top:12px; }
   label { display:block; font-weight:600; margin-bottom:6px; }
   input[type=password] { width:100%; padding:11px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); font:inherit; }
   .row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; flex-wrap:wrap; }
@@ -32,13 +35,44 @@
   .err { color:#b3261e; font-size:13.5px; margin-top:10px; }
   iframe { width:100%; border:0; border-radius:16px; display:block; min-height:400px; background:#f7f2ea; }
   .bar { display:flex; justify-content:space-between; align-items:center; margin:0 0 8px; }
+  /* tabs and range picker */
+  .seg { display:flex; background:var(--soft); border-radius:10px; padding:3px; gap:2px; }
+  .seg button { flex:1; background:transparent; color:var(--ink); padding:7px 4px; font-size:13.5px; font-weight:500; border-radius:8px; white-space:nowrap; }
+  .seg button[aria-pressed="true"] { background:var(--card); box-shadow:0 1px 3px rgba(0,0,0,.12); font-weight:650; }
+  .tabs { margin-bottom:12px; }
+  .ranges { margin:0 0 4px; overflow-x:auto; }
+  /* stat tiles */
+  .tiles { display:grid; grid-template-columns:repeat(2, 1fr); gap:10px; }
+  .tile { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; }
+  .tile b { display:block; font-size:26px; line-height:1.1; font-variant-numeric:tabular-nums; }
+  .tile span { color:var(--muted); font-size:13px; }
+  .tile small { display:block; color:var(--muted); font-size:12px; margin-top:2px; }
+  /* charts */
+  .chart { position:relative; }
+  .chart svg { width:100%; height:auto; display:block; overflow:visible; }
+  .chart .tip { position:absolute; top:-6px; transform:translateX(-50%); background:var(--ink); color:var(--card); font-size:12.5px; padding:4px 8px; border-radius:7px; white-space:nowrap; pointer-events:none; }
+  .axis { fill:var(--muted); font-size:17px; }
+  .grid { stroke:var(--line); stroke-width:1; }
+  /* ranked lists */
+  .list { width:100%; border-collapse:collapse; font-size:14px; }
+  .list td { padding:7px 0; border-top:1px solid var(--line); vertical-align:middle; }
+  .list tr:first-child td { border-top:0; }
+  .list .n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; padding-left:10px; }
+  .list .k { color:var(--muted); font-size:12.5px; }
+  .list .meter { height:6px; border-radius:3px; background:var(--soft); margin-top:5px; overflow:hidden; }
+  .list .meter i { display:block; height:100%; border-radius:3px; background:var(--accent); }
+  .list th { text-align:right; color:var(--muted); font-weight:500; font-size:12px; padding:0 0 4px 10px; }
+  .list th:first-child { text-align:left; padding-left:0; }
+  .more { background:transparent; color:var(--accent); padding:8px 0 0; font-weight:500; font-size:14px; }
+  .note { font-size:12.5px; color:var(--muted); margin:10px 2px 0; }
+  .warn { background:#fdecea; color:#8a1c14; border-radius:10px; padding:10px; font-size:13.5px; margin-top:12px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <a href="./">← Back to the calendar</a>
   <h1>Developer</h1>
-  <p class="m">Private stats for the Coptic Feast Calendar.</p>
+  <p class="m">Private analytics and stats for the Coptic Feast Calendar.</p>
 
   <form id="login" autocomplete="on">
     <!-- Hidden username so iPhone Passwords can save and autofill this -->
@@ -47,14 +81,58 @@
     <input type="password" id="pw" name="password" autocomplete="current-password" required>
     <div class="row">
       <span><input type="checkbox" id="remember" checked> <label for="remember" style="display:inline;font-weight:400">Remember on this device</label></span>
-      <button type="submit" id="go">Open stats</button>
+      <button type="submit" id="go">Open</button>
     </div>
     <div class="err" id="err" hidden></div>
   </form>
 
   <div id="out" hidden>
-    <div class="bar"><button class="ghost" id="refresh" type="button">Refresh</button><button class="ghost" id="logout" type="button">Sign out</button></div>
-    <iframe id="frame" title="Stats"></iframe>
+    <div class="seg tabs" role="tablist">
+      <button type="button" id="tabA" aria-pressed="true">Analytics</button>
+      <button type="button" id="tabS" aria-pressed="false">Stats</button>
+    </div>
+
+    <div id="paneA">
+      <div class="seg ranges" id="ranges">
+        <button type="button" data-r="7" aria-pressed="false">Week</button>
+        <button type="button" data-r="30" aria-pressed="true">Month</button>
+        <button type="button" data-r="ytd" aria-pressed="false">This year</button>
+        <button type="button" data-r="365" aria-pressed="false">12 months</button>
+        <button type="button" data-r="all" aria-pressed="false">All time</button>
+      </div>
+      <p class="m" id="span" style="margin:6px 2px 10px"></p>
+      <div class="warn" id="aNote" hidden></div>
+
+      <div class="tiles">
+        <div class="tile"><b id="tV">–</b><span>Site visits</span><small id="tVs"></small></div>
+        <div class="tile"><b id="tN">–</b><span>New visitors</span><small id="tNs"></small></div>
+        <div class="tile"><b id="tC">–</b><span>Calendars added</span><small id="tCs"></small></div>
+        <div class="tile"><b id="tK">–</b><span>Kept in a calendar app</span><small id="tKs"></small></div>
+      </div>
+
+      <div class="card"><h2 id="vTitle">Visits</h2><div class="chart" id="chV"></div></div>
+      <div class="card"><h2 id="cTitle">Calendars added</h2><div class="chart" id="chC"></div></div>
+
+      <div class="card"><h2>Where visitors came from</h2><div id="src"></div>
+        <p class="note">“Direct” means no link was passed along: typed in, a bookmark, or a link sent by text or WhatsApp. For Instagram, use <b>copticcalendar.com/?ig</b> as your bio link so every visit from it is counted.</p></div>
+
+      <div class="card"><h2>Where visitors are</h2>
+        <div class="seg" id="geoTabs" style="margin-bottom:10px">
+          <button type="button" data-g="c" aria-pressed="true">Country</button>
+          <button type="button" data-g="r" aria-pressed="false">State</button>
+          <button type="button" data-g="t" aria-pressed="false">City</button>
+        </div>
+        <div id="geo"></div>
+        <p class="note">From Cloudflare's rough location for each visit (no addresses are stored). Phones on cell data sometimes show a nearby city.</p></div>
+
+      <p class="note" id="mine"></p>
+      <div class="bar" style="margin-top:8px"><button class="ghost" id="refresh" type="button">Refresh</button><button class="ghost" id="logout" type="button">Sign out</button></div>
+    </div>
+
+    <div id="paneS" hidden>
+      <iframe id="frame" title="Stats"></iframe>
+      <div class="bar" style="margin-top:8px"><button class="ghost" id="refresh2" type="button">Refresh</button><button class="ghost" id="logout2" type="button">Sign out</button></div>
+    </div>
   </div>
 </div>
 <script src="config.js"></script>
@@ -64,29 +142,193 @@
   const $ = (id) => document.getElementById(id);
   const store = { get() { try { return localStorage.getItem("cfc-dev") || ""; } catch (e) { return ""; } },
     set(v) { try { v ? localStorage.setItem("cfc-dev", v) : localStorage.removeItem("cfc-dev"); } catch (e) {} } };
-  let key = "";
+  let key = "", data = null, range = "30", geoBy = "c", geoAll = false, statsLoaded = false;
 
-  function fail(msg) { $("err").textContent = msg; $("err").hidden = false; $("login").hidden = false; $("out").hidden = true; $("go").disabled = false; $("go").textContent = "Open stats"; }
+  function fail(msg) { $("err").textContent = msg; $("err").hidden = false; $("login").hidden = false; $("out").hidden = true; $("go").disabled = false; $("go").textContent = "Open"; }
 
   async function open(k) {
     if (!API) return fail("The server address isn't set in config.js.");
     $("go").disabled = true; $("go").textContent = "Opening…"; $("err").hidden = true;
     try {
-      const res = await fetch(API + "/stats", { headers: { "X-Stats-Key": k }, cache: "no-store" });
+      const res = await fetch(API + "/api/analytics", { headers: { "X-Stats-Key": k }, cache: "no-store" });
       if (res.status === 404) { store.set(""); return fail("Wrong password."); }
       if (!res.ok) return fail("The server returned an error (" + res.status + ").");
-      key = k;
+      key = k; data = await res.json();
       if ($("remember").checked) store.set(k);
+      $("login").hidden = true; $("out").hidden = false;
+      statsLoaded = false; if (!$("paneS").hidden) loadStats();
+      render();
+    } catch (e) { fail("Couldn't reach the server. Check your connection and try again."); }
+  }
+  async function loadStats() {
+    statsLoaded = true;
+    try {
+      const res = await fetch(API + "/stats", { headers: { "X-Stats-Key": key }, cache: "no-store" });
       const f = $("frame");
       f.onload = () => { try { f.style.height = f.contentDocument.documentElement.scrollHeight + "px"; } catch (e) { f.style.height = "85vh"; } };
       f.srcdoc = await res.text();
-      $("login").hidden = true; $("out").hidden = false;
-    } catch (e) { fail("Couldn't reach the server. Check your connection and try again."); }
+    } catch (e) { statsLoaded = false; }
   }
 
+  // ---------- dates (all in Central time, like the server) ----------
+  const TZ = () => (data && data.tz) || "America/Chicago";
+  const dayOf = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ(), year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
+  const addDays = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 86400e3).toISOString().slice(0, 10);
+  const nice = (d, opt) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", ...(opt || { month: "short", day: "numeric" }) });
+  const fmt = (n) => Number(n).toLocaleString("en-US");
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) + "%" : "–");
+  const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  const SOURCES = { google: "Google search", instagram: "Instagram", direct: "Direct", calendar: "Link in a calendar event", app: "Home Screen app",
+    search: "Other search engines", facebook: "Facebook", whatsapp: "WhatsApp", x: "X (Twitter)", youtube: "YouTube", "": "Before tracking started" };
+  const srcName = (s) => SOURCES[s] !== undefined ? SOURCES[s] : s.startsWith("site:") ? s.slice(5) : s.charAt(0).toUpperCase() + s.slice(1);
+  let regionNames; try { regionNames = new Intl.DisplayNames(["en"], { type: "region" }); } catch (e) {}
+  const country = (c) => !c ? "Unknown" : (regionNames && regionNames.of(c)) || c;
+  const placeName = (k, by) => {
+    if (k === "~") return "Everywhere else";
+    if (by === "c") return country(k);
+    const p = k.split("|");
+    if (by === "r") return (p[0] || "Unknown") + (p[1] ? ", " + (p[1] === "US" ? "US" : country(p[1])) : "");
+    return (p[0] || "Unknown") + (p[1] ? ", " + p[1] : "") + (p[2] && p[2] !== "US" ? ", " + country(p[2]) : "");
+  };
+
+  function rangeDays() {
+    const today = data.today;
+    let from;
+    if (range === "ytd") from = today.slice(0, 4) + "-01-01";
+    else if (range === "all") {
+      const firsts = Object.keys(data.days).concat(data.subs.map((s) => dayOf(s[0]))).sort();
+      from = firsts[0] || today;
+      if (from > addDays(today, -6)) from = addDays(today, -6);
+    } else from = addDays(today, -(+range - 1));
+    return { from, to: today };
+  }
+
+  function render() {
+    if (!data) return;
+    document.querySelectorAll("#ranges button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.r === range)));
+    $("aNote").hidden = !data.note; $("aNote").textContent = data.note || "";
+    const { from, to } = rangeDays();
+    $("span").textContent = nice(from, { month: "short", day: "numeric", year: "numeric" }) + " – " + nice(to, { month: "short", day: "numeric", year: "numeric" }) + " · Central time";
+
+    // Visits in range
+    const tot = { v: 0, n: 0, s: {}, c: {}, r: {}, t: {} };
+    for (const [d, o] of Object.entries(data.days)) if (d >= from && d <= to) {
+      tot.v += o.v; tot.n += o.n;
+      for (const g of ["s", "c", "r", "t"]) for (const [k, v] of Object.entries(o[g] || {})) tot[g][k] = (tot[g][k] || 0) + v;
+    }
+    // Calendars in range
+    const subs = data.subs.filter((s) => { const d = dayOf(s[0]); return d >= from && d <= to; });
+    const kept = subs.filter((s) => s[2]);
+    const ka = kept.filter((s) => s[3] === "a").length, kg = kept.filter((s) => s[3] === "g").length;
+
+    $("tV").textContent = fmt(tot.v);
+    $("tVs").textContent = tot.v ? pct(tot.v - tot.n, tot.v) + " returning" : "";
+    $("tN").textContent = fmt(tot.n);
+    $("tNs").textContent = tot.n ? "first visit on that device" : "";
+    $("tC").textContent = fmt(subs.length);
+    $("tCs").textContent = tot.v ? pct(subs.length, tot.v) + " of visits" : "";
+    $("tK").textContent = fmt(kept.length);
+    $("tKs").textContent = kept.length ? `${ka} Apple · ${kg} Google` : subs.length ? "checked after 12 hours" : "";
+
+    // Chart buckets: daily up to ~6 weeks, weekly up to ~13 months, then monthly
+    const span = (Date.parse(to) - Date.parse(from)) / 86400e3 + 1;
+    const unit = span <= 45 ? "day" : span <= 400 ? "week" : "month";
+    const buckets = [];
+    const keyOf = (d) => unit === "day" ? d : unit === "month" ? d.slice(0, 7) : addDays(from, Math.floor((Date.parse(d) - Date.parse(from)) / 864e5 / 7) * 7);
+    for (let d = from; d <= to; d = addDays(d, 1)) { const k = keyOf(d); if (!buckets.length || buckets[buckets.length - 1].k !== k) buckets.push({ k, start: d, end: d, v: 0, c: 0 }); else buckets[buckets.length - 1].end = d; }
+    const idx = new Map(buckets.map((b, i) => [b.k, i]));
+    for (const [d, o] of Object.entries(data.days)) if (d >= from && d <= to) buckets[idx.get(keyOf(d))].v += o.v;
+    for (const s of subs) buckets[idx.get(keyOf(dayOf(s[0])))].c++;
+    const label = (b) => unit === "day" ? nice(b.start) : unit === "month" ? nice(b.start, { month: "short", year: "numeric" }) : nice(b.start) + " – " + nice(b.end);
+    const per = unit === "day" ? "per day" : unit === "week" ? "per week" : "per month";
+    $("vTitle").textContent = "Visits " + per;
+    $("cTitle").textContent = "Calendars added " + per;
+    chart($("chV"), buckets.map((b) => ({ x: label(b), y: b.v, start: b.start })), "var(--accent)", "visit", unit);
+    chart($("chC"), buckets.map((b) => ({ x: label(b), y: b.c, start: b.start })), "var(--gold)", "calendar", unit);
+
+    // Sources: visits and calendars side by side
+    const bySrc = {};
+    for (const [k, v] of Object.entries(tot.s)) (bySrc[k] ||= { v: 0, c: 0 }).v += v;
+    for (const s of subs) (bySrc[s[1]] ||= { v: 0, c: 0 }).c++;
+    const rows = Object.entries(bySrc).sort((a, b) => b[1].v - a[1].v || b[1].c - a[1].c);
+    const maxV = Math.max(1, ...rows.map((r) => r[1].v));
+    $("src").innerHTML = rows.length ? `<table class="list"><tr><th>Source</th><th>Visits</th><th>Calendars</th></tr>` + rows.map(([k, o]) =>
+      `<tr><td>${esc(srcName(k))}<div class="meter"><i style="width:${(o.v / maxV * 100).toFixed(1)}%"></i></div></td><td class="n">${fmt(o.v)}</td><td class="n">${fmt(o.c)}${o.v && o.c ? ` <span class="k">(${pct(o.c, o.v)})</span>` : ""}</td></tr>`).join("") + `</table>`
+      : `<p class="m">No visits in this period yet.</p>`;
+
+    renderGeo(tot);
+    $("mine").textContent = store.get() ? "Visits from this device aren't counted, since it's signed in here." : "Tip: tick “Remember on this device” so your own visits on this device aren't counted.";
+  }
+
+  function renderGeo(tot) {
+    document.querySelectorAll("#geoTabs button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.g === geoBy)));
+    tot = tot || renderGeo.last; renderGeo.last = tot;
+    const rows = Object.entries(tot[geoBy]).sort((a, b) => (a[0] === "~") - (b[0] === "~") || b[1] - a[1]);
+    const max = Math.max(1, ...rows.map((r) => r[1])), sum = rows.reduce((a, r) => a + r[1], 0);
+    const shown = geoAll ? rows : rows.slice(0, 8);
+    $("geo").innerHTML = rows.length ? `<table class="list">` + shown.map(([k, v]) =>
+      `<tr><td>${esc(placeName(k, geoBy))}<div class="meter"><i style="width:${(v / max * 100).toFixed(1)}%"></i></div></td><td class="n">${fmt(v)} <span class="k">${pct(v, sum)}</span></td></tr>`).join("") + `</table>` +
+      (rows.length > 8 ? `<button class="more" type="button" id="geoMore">${geoAll ? "Show fewer" : "Show all " + rows.length}</button>` : "")
+      : `<p class="m">No visits in this period yet.</p>`;
+    if ($("geoMore")) $("geoMore").onclick = () => { geoAll = !geoAll; renderGeo(); };
+  }
+
+  // Simple bar chart (SVG): one series, recessive grid, tap or hover a bar for its number
+  function chart(el, pts, color, noun, unit) {
+    const W = 600, H = 190, L = 44, B = 28, T = 8, plotW = W - L - 4, plotH = H - B - T;
+    const max = Math.max(...pts.map((p) => p.y), 0);
+    const step = max <= 4 ? 1 : Math.pow(10, Math.floor(Math.log10(max / 3)));
+    const tick = [1, 2, 5, 10].map((m) => m * step).find((t) => max / t <= 4) || step * 10;
+    const top = Math.max(tick, Math.ceil(max / tick) * tick);
+    const y = (v) => T + plotH - (v / top) * plotH;
+    const bw = plotW / pts.length, gap = Math.min(2, bw * 0.25), r = Math.min(4, (bw - gap) / 2);
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${noun}s ${unit === "day" ? "per day" : "per " + unit}">`;
+    for (let v = 0; v <= top; v += tick) s += `<line class="grid" x1="${L}" x2="${W - 4}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${L - 6}" y="${y(v) + 6}" text-anchor="end">${fmt(v)}</text>`;
+    pts.forEach((p, i) => {
+      const x = L + i * bw + gap / 2, w = Math.max(1, bw - gap), h = (p.y / top) * plotH, yb = T + plotH;
+      if (p.y > 0) {
+        const rr = Math.min(r, h);
+        s += `<path fill="${color}" d="M${x},${yb} V${yb - h + rr} Q${x},${yb - h} ${x + rr},${yb - h} H${x + w - rr} Q${x + w},${yb - h} ${x + w},${yb - h + rr} V${yb} Z"/>`;
+      }
+    });
+    // x labels: first, middle, last
+    const lab = (i, anchor) => `<text class="axis" x="${L + i * bw + bw / 2}" y="${H - 4}" text-anchor="${anchor}">${esc(shortX(pts[i], unit))}</text>`;
+    s += lab(0, pts.length > 1 ? "start" : "middle");
+    if (pts.length > 4) s += lab(Math.floor(pts.length / 2), "middle");
+    if (pts.length > 1) s += lab(pts.length - 1, "end");
+    s += `<line id="hl" x1="0" x2="0" y1="${T}" y2="${T + plotH}" stroke="var(--muted)" stroke-dasharray="3 3" visibility="hidden"/>`;
+    s += `<rect x="${L}" y="0" width="${plotW}" height="${H}" fill="transparent" style="cursor:crosshair"/></svg><div class="tip" hidden></div>`;
+    el.innerHTML = s;
+    const svg = el.querySelector("svg"), tip = el.querySelector(".tip"), hl = el.querySelector("#hl");
+    const show = (ev) => {
+      const box = svg.getBoundingClientRect(), sx = ((ev.clientX - box.left) / box.width) * W;
+      const i = Math.max(0, Math.min(pts.length - 1, Math.floor((sx - L) / bw)));
+      const p = pts[i], cx = L + i * bw + bw / 2;
+      hl.setAttribute("x1", cx); hl.setAttribute("x2", cx); hl.setAttribute("visibility", "visible");
+      tip.hidden = false;
+      tip.textContent = `${p.x} · ${fmt(p.y)} ${noun}${p.y === 1 ? "" : "s"}`;
+      const px = (cx / W) * box.width, half = tip.offsetWidth / 2;
+      tip.style.left = Math.max(half, Math.min(box.width - half, px)) + "px";
+    };
+    svg.addEventListener("pointermove", show); svg.addEventListener("pointerdown", show);
+    svg.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") { tip.hidden = true; hl.setAttribute("visibility", "hidden"); } });
+  }
+  const shortX = (p, unit) => unit === "month" ? nice(p.start, { month: "short", year: "2-digit" }) : nice(p.start);
+
+  // ---------- controls ----------
   $("login").addEventListener("submit", (e) => { e.preventDefault(); open($("pw").value.trim()); });
-  $("refresh").onclick = () => open(key);
-  $("logout").onclick = () => { store.set(""); key = ""; $("pw").value = ""; $("out").hidden = true; $("login").hidden = false; $("go").disabled = false; $("go").textContent = "Open stats"; };
+  $("ranges").onclick = (e) => { const b = e.target.closest("button"); if (b) { range = b.dataset.r; render(); } };
+  $("geoTabs").onclick = (e) => { const b = e.target.closest("button"); if (b) { geoBy = b.dataset.g; geoAll = false; renderGeo(); } };
+  const tab = (a) => {
+    $("tabA").setAttribute("aria-pressed", String(a)); $("tabS").setAttribute("aria-pressed", String(!a));
+    $("paneA").hidden = !a; $("paneS").hidden = a;
+    if (!a && !statsLoaded) loadStats();
+  };
+  $("tabA").onclick = () => tab(true);
+  $("tabS").onclick = () => tab(false);
+  $("refresh").onclick = $("refresh2").onclick = () => open(key);
+  $("logout").onclick = $("logout2").onclick = () => { store.set(""); key = ""; data = null; $("pw").value = ""; $("out").hidden = true; $("login").hidden = false; $("go").disabled = false; $("go").textContent = "Open"; };
 
   const saved = store.get();
   if (saved) open(saved);
