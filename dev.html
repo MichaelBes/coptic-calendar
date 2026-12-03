@@ -166,7 +166,12 @@
     try {
       const res = await fetch(API + "/stats", { headers: { "X-Stats-Key": key }, cache: "no-store" });
       const f = $("frame");
-      f.onload = () => { try { f.style.height = f.contentDocument.documentElement.scrollHeight + "px"; } catch (e) { f.style.height = "85vh"; } };
+      f.onload = () => {
+        try {
+          const fit = () => { f.style.height = f.contentDocument.documentElement.scrollHeight + "px"; };
+          fit(); new ResizeObserver(fit).observe(f.contentDocument.body);   // grows when "Show all" is opened
+        } catch (e) { f.style.height = "85vh"; }
+      };
       f.srcdoc = await res.text();
     } catch (e) { statsLoaded = false; }
   }
