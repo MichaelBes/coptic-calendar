@@ -956,24 +956,27 @@
   });
 
   // Popular saint groups
-  // Show a shorter list at first: your own picks, the saints others pick most (up to 10 in all), then others to fill it
-  let pickedByOthers = [], showAllSaints = false;
-  const FIRST = 10;
+  // Show a shorter list: your own picks always, then the saints others pick most (10, or all of them)
+  let pickedByOthers = [], limit = 10;
+  const STEP = 10;
   function renderGroups() {
-    let shown = groups.map((g, i) => ({ g, i }));
-    if (!showAllSaints) {
-      const keep = shown.filter(({ g }) => state.groups.includes(g.name));
-      for (const name of pickedByOthers) { if (keep.length >= FIRST) break; const x = shown.find(({ g }) => g.name === name); if (x && !keep.includes(x)) keep.push(x); }
-      for (const x of shown) { if (keep.length >= FIRST) break; if (!keep.includes(x)) keep.push(x); }
-      shown = shown.filter((x) => keep.includes(x)); // keep the list's own order
-    }
+    const all = groups.map((g, i) => ({ g, i }));
+    const keep = all.filter(({ g }) => state.groups.includes(g.name));   // never hide what you picked
+    for (const name of pickedByOthers) { if (keep.length >= limit) break; const x = all.find(({ g }) => g.name === name); if (x && !keep.includes(x)) keep.push(x); }
+    for (const x of all) { if (keep.length >= limit) break; if (!keep.includes(x)) keep.push(x); }
+    const shown = all.filter((x) => keep.includes(x)); // keep the list's own order
     $("groups").innerHTML = shown.map(({ g, i }) =>
       `<button class="chip" data-g="${i}" aria-pressed="${state.groups.includes(g.name)}">${g.name}<small>${g.ids.length}</small></button>`).join("");
     const hidden = groups.length - shown.length;
-    $("moreSaints").hidden = !showAllSaints && hidden === 0;
-    $("moreSaints").textContent = showAllSaints ? "Show fewer saints" : `Show all saints (${hidden} more)`;
+    $("moreSaints").hidden = hidden === 0 && limit <= STEP;
+    $("moreSaints").textContent = hidden ? `Show all saints (${hidden} more)` : "Show fewer saints";
   }
-  $("moreSaints").onclick = () => { showAllSaints = !showAllSaints; renderGroups(); };
+  $("moreSaints").onclick = () => {
+    const expand = $("groups").children.length < groups.length;
+    limit = expand ? groups.length : STEP;
+    renderGroups();
+    if (!expand) $("groups").scrollIntoView({ block: "nearest" });
+  };
   $("groups").addEventListener("click", (e) => {
     const b = e.target.closest(".chip"); if (!b) return;
     const g = groups[+b.dataset.g];
