@@ -745,6 +745,18 @@
   }
 
   // Ids for just the named groups (cheaper than building every group)
+  // One name per saint: its shortcut name if it has one, otherwise its name without the " – Martyrdom"-style ending.
+  // Used to count saints (not single feast days) and to turn popular searched saints into shortcut buttons.
+  function saintKey(s) {
+    for (const [name, re, excl] of GROUPS) if (re.test(s.source) && !(excl && excl.test(s.source))) return name;
+    return String(s.name).split(" – ")[0].trim();
+  }
+  function saintIndex(saints) {   // name -> ids of all its feast days
+    const m = new Map();
+    for (const s of saints) { const k = saintKey(s); if (!m.has(k)) m.set(k, []); m.get(k).push(s.id); }
+    return m;
+  }
+
   // Saint shortcuts that were renamed: calendars saved with the old name keep working
   const RENAMED = { "St. Abu Sefein (Mercurius)": "St. Philopater Mercurius" };
   const currentGroupName = (n) => RENAMED[n] || n;
@@ -891,7 +903,7 @@
   }
 
   const GROUP_NAMES = GROUPS.map((g) => g[0]);
-  const api = { MONTHS, CATEGORIES, GROUP_NAMES, dateToCoptic, copticToDate, pascha, fixedOccurrences, flattenSaints, buildGroups, groupIds, currentGroupName, buildSeries, matches, buildEvents, toICS, ymd, copticLabel };
+  const api = { MONTHS, CATEGORIES, GROUP_NAMES, dateToCoptic, copticToDate, pascha, fixedOccurrences, flattenSaints, buildGroups, groupIds, currentGroupName, saintKey, saintIndex, buildSeries, matches, buildEvents, toICS, ymd, copticLabel };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.CopticCore = api;
 })(typeof window !== "undefined" ? window : globalThis);
@@ -943,7 +955,21 @@
   const data = await dataP;
   const saints = C.flattenSaints(data);
   const byId = new Map(saints.map((s) => [s.id, s]));
-  const groups = C.buildGroups(saints);
+  const allGroups = C.buildGroups(saints);
+  const saintIdx = C.saintIndex(saints);   // saint name -> all its feast days (for popular saints that aren't standard shortcuts)
+  // A shortcut is "on" when picked; a popular searched saint is "on" when all its feast days are picked
+  const isOn = (g) => g.dyn ? g.ids.every((id) => state.ids.includes(id)) : state.groups.includes(g.name);
+  // 30 saint buttons: the saints people pick most (even ones found by searching), then the usual shortcuts to fill up.
+  // Shortcuts you picked yourself always keep their button.
+  const SLOTS = 30, groups = [];
+  function setButtons(top) {
+    const list = [], add = (g) => { if (g && !list.some((x) => x.name === g.name)) list.push(g); };
+    for (const k of top) { if (list.length >= SLOTS) break; add(allGroups.find((g) => g.name === k) || (saintIdx.has(k) ? { name: k, ids: saintIdx.get(k), dyn: true } : null)); }
+    for (const g of allGroups) { if (list.length >= SLOTS) break; add(g); }
+    for (const g of allGroups) if (state.groups.includes(g.name)) add(g);
+    groups.length = 0; groups.push(...list);
+  }
+  setButtons([]);
   function nextDate(s) {
     const occ = C.fixedOccurrences(s.cm, s.cd, now.getFullYear(), now.getFullYear() + 1).find((o) => o.date >= todayUTC);
     if (!occ) return "";
@@ -967,13 +993,14 @@
   let pickedByOthers = [], limit = 10;
   const STEP = 10;
   function renderGroups() {
+    setButtons(pickedByOthers);
     const all = groups.map((g, i) => ({ g, i }));
-    const keep = all.filter(({ g }) => state.groups.includes(g.name));   // never hide what you picked
+    const keep = all.filter(({ g }) => isOn(g));   // never hide what you picked
     for (const name of pickedByOthers) { if (keep.length >= limit) break; const x = all.find(({ g }) => g.name === name); if (x && !keep.includes(x)) keep.push(x); }
     for (const x of all) { if (keep.length >= limit) break; if (!keep.includes(x)) keep.push(x); }
     const shown = all.filter((x) => keep.includes(x)); // keep the list's own order
     $("groups").innerHTML = shown.map(({ g, i }) =>
-      `<button class="chip" data-g="${i}" aria-pressed="${state.groups.includes(g.name)}">${g.name}<small>${g.ids.length}</small></button>`).join("");
+      `<button class="chip" data-g="${i}" aria-pressed="${isOn(g)}">${g.name}<small>${g.ids.length}</small></button>`).join("");
     const hidden = groups.length - shown.length;
     $("moreSaints").hidden = hidden === 0 && limit <= STEP;
     $("moreSaints").textContent = hidden ? `Show all saints (${hidden} more)` : "Show fewer saints";
@@ -987,7 +1014,8 @@
   $("groups").addEventListener("click", (e) => {
     const b = e.target.closest(".chip"); if (!b) return;
     const g = groups[+b.dataset.g];
-    state.groups = state.groups.includes(g.name) ? state.groups.filter((x) => x !== g.name) : [...state.groups, g.name];
+    if (g.dyn) setIds(g.ids, !isOn(g));
+    else state.groups = state.groups.includes(g.name) ? state.groups.filter((x) => x !== g.name) : [...state.groups, g.name];
     renderGroups(); renderList(); update();
   });
 
@@ -1059,7 +1087,7 @@
     if (on) { state.ids = [...new Set([...state.ids, ...ids])]; return; }
     state.ids = state.ids.filter((x) => !ids.includes(x));
     // Unticking days that came from a shortcut turns the shortcut off and keeps its other days
-    for (const g of groups) if (state.groups.includes(g.name) && g.ids.some((x) => ids.includes(x))) {
+    for (const g of allGroups) if (state.groups.includes(g.name) && g.ids.some((x) => ids.includes(x))) {
       state.groups = state.groups.filter((x) => x !== g.name);
       state.ids = [...new Set([...state.ids, ...g.ids.filter((x) => !ids.includes(x))])];
     }
@@ -1082,7 +1110,7 @@
   }
   // "Your picks": saints picked one by one (shortcut buttons already show their own on/off state)
   function renderPicks() {
-    const inGroups = new Set(); for (const g of groups) if (state.groups.includes(g.name)) g.ids.forEach((x) => inGroups.add(x));
+    const inGroups = new Set(); for (const g of groups) if (isOn(g)) g.ids.forEach((x) => inGroups.add(x));
     const ids = state.ids.filter((x) => !inGroups.has(x) && byId.has(x));
     const tags = [], seen = new Set();
     for (const id of ids) {
@@ -1315,13 +1343,8 @@
     try {
       const r = await fetch(API0 + "/api/popular");
       if (!r.ok) return;
-      const { ready, order, picked } = await r.json();
-      if (picked && picked.length) { pickedByOthers = picked; renderGroups(); }  // most picked first
-      if (!ready || !order || !order.length) return;
-      const rank = new Map(order.map((n, i) => [n, i]));
-      const base = new Map(groups.map((g, i) => [g.name, i]));
-      groups.sort((a, b) => (rank.has(a.name) ? rank.get(a.name) : 1e3 + base.get(a.name)) - (rank.has(b.name) ? rank.get(b.name) : 1e3 + base.get(b.name)));
-      renderGroups();
+      const { picked } = await r.json();
+      if (picked && picked.length) { pickedByOthers = picked; renderGroups(); }   // most picked first
     } catch (e) { /* keep the usual order */ }
   })();
 
