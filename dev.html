@@ -94,11 +94,12 @@
 
     <div id="paneA">
       <div class="seg ranges" id="ranges">
+        <button type="button" data-r="1" aria-pressed="false">Today</button>
         <button type="button" data-r="7" aria-pressed="false">Week</button>
         <button type="button" data-r="30" aria-pressed="true">Month</button>
-        <button type="button" data-r="ytd" aria-pressed="false">This year</button>
-        <button type="button" data-r="365" aria-pressed="false">12 months</button>
-        <button type="button" data-r="all" aria-pressed="false">All time</button>
+        <button type="button" data-r="ytd" aria-pressed="false">Year</button>
+        <button type="button" data-r="365" aria-pressed="false">12 mo</button>
+        <button type="button" data-r="all" aria-pressed="false">All</button>
       </div>
       <p class="m" id="span" style="margin:6px 2px 10px"></p>
       <div class="warn" id="aNote" hidden></div>
@@ -110,8 +111,8 @@
         <div class="tile"><b id="tK">–</b><span>Kept in a calendar app</span><small id="tKs"></small></div>
       </div>
 
-      <div class="card"><h2 id="vTitle">Visits</h2><div class="chart" id="chV"></div></div>
-      <div class="card"><h2 id="cTitle">Calendars added</h2><div class="chart" id="chC"></div></div>
+      <div class="card" id="cardV"><h2 id="vTitle">Visits</h2><div class="chart" id="chV"></div></div>
+      <div class="card" id="cardC"><h2 id="cTitle">Calendars added</h2><div class="chart" id="chC"></div></div>
 
       <div class="card"><h2>Where visitors came from</h2><div id="src"></div>
         <p class="note">“Direct” means no link was passed along: typed in, a bookmark, or a link sent by text or WhatsApp. For Instagram, use <b>copticcalendar.com/?ig</b> as your bio link so every visit from it is counted.</p></div>
@@ -209,7 +210,8 @@
     document.querySelectorAll("#ranges button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.r === range)));
     $("aNote").hidden = !data.note; $("aNote").textContent = data.note || "";
     const { from, to } = rangeDays();
-    $("span").textContent = nice(from, { month: "short", day: "numeric", year: "numeric" }) + " – " + nice(to, { month: "short", day: "numeric", year: "numeric" }) + " · Central time";
+    const full = { month: "short", day: "numeric", year: "numeric" };
+    $("span").textContent = (from === to ? "Today, " + nice(to, full) : nice(from, full) + " – " + nice(to, full)) + " · Central time";
 
     // Visits in range
     const tot = { v: 0, n: 0, s: {}, c: {}, r: {}, t: {} };
@@ -227,7 +229,10 @@
     $("tN").textContent = fmt(tot.n);
     $("tNs").textContent = tot.n ? "first visit on that device" : "";
     $("tC").textContent = fmt(subs.length);
-    $("tCs").textContent = tot.v ? pct(subs.length, tot.v) + " of visits" : "";
+    // Compare with visits only on days visits were being counted (counting started later than calendars)
+    const firstTracked = Object.keys(data.days).sort()[0];
+    const tracked = firstTracked ? subs.filter((s) => dayOf(s[0]) >= firstTracked).length : 0;
+    $("tCs").textContent = tot.v && tracked ? pct(tracked, tot.v) + " of visits" + (tracked < subs.length ? " (since counting began)" : "") : "";
     $("tK").textContent = fmt(kept.length);
     $("tKs").textContent = kept.length ? `${ka} Apple · ${kg} Google` : subs.length ? "checked after 12 hours" : "";
 
@@ -244,6 +249,7 @@
     const per = unit === "day" ? "per day" : unit === "week" ? "per week" : "per month";
     $("vTitle").textContent = "Visits " + per;
     $("cTitle").textContent = "Calendars added " + per;
+    $("cardV").hidden = $("cardC").hidden = from === to;   // one day: the numbers above say it all
     chart($("chV"), buckets.map((b) => ({ x: label(b), y: b.v, start: b.start })), "var(--accent)", "visit", unit);
     chart($("chC"), buckets.map((b) => ({ x: label(b), y: b.c, start: b.start })), "var(--gold)", "calendar", unit);
 
