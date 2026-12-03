@@ -53,7 +53,7 @@
     <div class="accent"></div>
     <div class="top"><img src="logo-app.svg" alt=""><div><div class="kick">Today in the Synaxarium</div><div class="when" id="when"></div></div></div>
     <div class="main"><h1 class="name" id="name"></h1><p class="text" id="text"></p><div class="also" id="also"></div></div>
-    <div class="foot">Read the full story at copticcalendar.com<small>Link in bio</small></div>
+    <div class="foot">Read more at copticcalendar.com<small>Link in bio</small></div>
   </div>
 </div></div>
 <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
@@ -620,7 +620,7 @@
     const date = day.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
     return `Today, ${C.copticLabel(c.cm, c.cd)} (${date}), the Coptic Orthodox Church remembers ${names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0]}.\n\n` +
       `${excerpt(main.summary, 500)}\n\n` +
-      `Read the full story and add your saints' feast days to your calendar: link in bio.\n\n` +
+      `Read more and add your saints' feast days to your calendar: link in bio.\n\n` +
       `#CopticOrthodox #Synaxarium #CopticSaints #OrthodoxChristian #SaintOfTheDay #CopticChurch`;
   }
   $("date").onchange = render; $("fmt").onchange = render; window.onresize = fit;
