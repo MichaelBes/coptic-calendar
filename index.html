@@ -956,13 +956,14 @@
   });
 
   // Popular saint groups
-  // Show a shorter list at first: saints anyone has picked, your own picks, and enough others to make 8
-  let pickedByOthers = new Set(), showAllSaints = false;
-  const FIRST = 8;
+  // Show a shorter list at first: your own picks, the saints others pick most (up to 10 in all), then others to fill it
+  let pickedByOthers = [], showAllSaints = false;
+  const FIRST = 10;
   function renderGroups() {
     let shown = groups.map((g, i) => ({ g, i }));
     if (!showAllSaints) {
-      const keep = shown.filter(({ g }) => pickedByOthers.has(g.name) || state.groups.includes(g.name));
+      const keep = shown.filter(({ g }) => state.groups.includes(g.name));
+      for (const name of pickedByOthers) { if (keep.length >= FIRST) break; const x = shown.find(({ g }) => g.name === name); if (x && !keep.includes(x)) keep.push(x); }
       for (const x of shown) { if (keep.length >= FIRST) break; if (!keep.includes(x)) keep.push(x); }
       shown = shown.filter((x) => keep.includes(x)); // keep the list's own order
     }
@@ -1196,7 +1197,8 @@
     let ok = false;
     try {
       const body = { picks: picks() };
-      if (!sub) { const r = await api("POST", "/api/subs", body); sub = { id: r.id, key: r.key }; $("deleted").hidden = true; }
+      if (!sub) { let src = ""; try { src = localStorage.getItem("cfc-src") || ""; } catch (e) {}
+        const r = await api("POST", "/api/subs", src ? { ...body, src } : body); sub = { id: r.id, key: r.key }; $("deleted").hidden = true; }
       else await api("PUT", `/api/subs/${sub.id}?key=${encodeURIComponent(sub.key)}`, body);
       savedJSON = JSON.stringify(body.picks); remember(); ok = true;
       if (typeof refreshAlerts === "function") refreshAlerts();
@@ -1304,7 +1306,7 @@
       const r = await fetch(API0 + "/api/popular");
       if (!r.ok) return;
       const { ready, order, picked } = await r.json();
-      if (picked && picked.length) { pickedByOthers = new Set(picked); renderGroups(); }
+      if (picked && picked.length) { pickedByOthers = picked; renderGroups(); }  // most picked first
       if (!ready || !order || !order.length) return;
       const rank = new Map(order.map((n, i) => [n, i]));
       const base = new Map(groups.map((g, i) => [g.name, i]));
@@ -1452,6 +1454,39 @@
   renderAlerts();
 
   if (sub || new URLSearchParams(location.search).get("edit")) $("how").open = false;
+  // Visit counter for the private Developer page: where the visit came from (Google, Instagram, a link…) and roughly where.
+  // No cookies, nothing personal: one count per browser session; your own devices (signed in to Developer) are skipped.
+  (function countVisit() {
+    try {
+      if (!API || navigator.webdriver || sessionStorage.getItem("cfc-hit") || localStorage.getItem("cfc-dev")) return;
+      const q = new URLSearchParams(location.search);
+      const tag = (q.get("src") || q.get("utm_source") || (q.has("ig") ? "instagram" : "")).toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 20);
+      const alias = { ig: "instagram", insta: "instagram", fb: "facebook", wa: "whatsapp", yt: "youtube" };
+      let s = alias[tag] || tag;
+      if (!s && (matchMedia("(display-mode: standalone)").matches || navigator.standalone)) s = "app";
+      if (!s) {
+        let host = ""; try { host = new URL(document.referrer).hostname.replace(/^www\./, ""); } catch (e) {}
+        if (host === location.hostname.replace(/^www\./, "")) return; // moving around inside the site
+        s = !host ? (q.has("edit") ? "calendar" : "direct")
+          : /(^|\.)google\./.test(host) ? "google"
+          : /(bing|duckduckgo|yahoo|ecosia|brave|yandex|baidu)\./.test(host) ? "search"
+          : /instagram\./.test(host) ? "instagram"
+          : /(facebook|fb|messenger)\./.test(host) ? "facebook"
+          : /whatsapp/.test(host) ? "whatsapp"
+          : /(^t\.co$|twitter\.|^x\.com$)/.test(host) ? "x"
+          : /youtube\.|youtu\.be/.test(host) ? "youtube"
+          : "site:" + host.slice(0, 40);
+      }
+      sessionStorage.setItem("cfc-hit", "1");
+      const isNew = !localStorage.getItem("cfc-seen");
+      if (isNew) localStorage.setItem("cfc-seen", "1");
+      if (!localStorage.getItem("cfc-src") && s !== "app") localStorage.setItem("cfc-src", s); // first source, credited if they add a calendar
+      fetch(API + "/api/hit", { method: "POST", body: JSON.stringify({ s, n: isNew ? 1 : 0 }), keepalive: true }).catch(() => {});
+      if (tag) { ["src", "utm_source", "utm_medium", "utm_campaign", "ig"].forEach((k) => q.delete(k));
+        history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }
+    } catch (e) {}
+  })();
+
   if (API) {
     const params = new URLSearchParams(location.search);
     if (params.get("alerts")) { $("moreOpts").open = true; setTimeout(() => $("alertsBox").scrollIntoView({ behavior: "smooth", block: "center" }), 600); }
