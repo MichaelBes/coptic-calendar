@@ -718,11 +718,10 @@
     ["St. Sidhom Bishay", /Sidhom Bishay/],
     ["Martyrs of Libya", /Martyrs of Libya/],
   ];
+  // A shortcut button covers every feast day of its saint (including church consecrations listed under another name)
   function buildGroups(saints) {
-    return GROUPS.map(([name, re, excl]) => ({
-      name,
-      ids: saints.filter((s) => re.test(s.source) && !(excl && excl.test(s.source))).map((s) => s.id),
-    })).filter((g) => g.ids.length);
+    const idx = saintIndex(saints);
+    return GROUPS.map(([name]) => ({ name, ids: idx.get(name) || [] })).filter((g) => g.ids.length);
   }
 
   // Spelling-insensitive search: "Kyrillos" finds "Kyrollos", "Abanoub" finds "Apa-Noub", etc.
@@ -745,15 +744,108 @@
   }
 
   // Ids for just the named groups (cheaper than building every group)
-  // One name per saint: its shortcut name if it has one, otherwise its name without the " – Martyrdom"-style ending.
-  // Used to count saints (not single feast days) and to turn popular searched saints into shortcut buttons.
-  function saintKey(s) {
-    for (const [name, re, excl] of GROUPS) if (re.test(s.source) && !(excl && excl.test(s.source))) return name;
-    return String(s.name).split(" – ")[0].trim();
+  // ---------- One name per saint ----------
+  // Every feast day gets the name of its saint, so a saint's martyrdom, relics, church consecration … stay together
+  // (search shows them as one saint; stats count each saint once). Feasts of the Lord, councils, the Cross, Joyous 29th
+  // and other Church events get no saint name (null).
+  const EVENT = /\bFeast\b|Joyous 29th|Paramoun|\bFast of\b|\bCouncil\b|Crucifixion|Resurrection of the Lord|Ascension of Our Lord|Adoration of the Wise Men|Entrance of the Lord|Presenting the Lord|\bCross\b|Opening of the Churches|Church of the Resurrection|Cathedral|Pontifical Liturgy|Raid of the Arabs|Mokattam|Visit of Our Savior/i;
+  const OF = /^(?:The )?(?:Relocation|Translocation|Arrival|Discovery|Return) of the (?:Relics?|Body|Head) of (?:the )?|^(?:The )?Consecration of the (?:Altar of the )?Church(?:es)? of (?:the (?:Martyrs? |Two Martyrs )?)?|^(?:The )?(?:Departure|Martyrdom) of (?:the (?:Upright |Martyr )?)?|^(?:The )?Appearance of the Head of |^(?:The )?Commemoration of (?:the (?:Martyr |Healing of the )?)?|^(?:The )?Revealing of the Virginity of |^(?:The )?Raising of |^Miracle of /i;
+  // Same saint written differently in the Synaxarium (checked by hand)
+  const SAME = {
+    "The Commemoration of Lifting up St. Gregory from the Pit": "St. Gregory, Patriarch of the Armenians",
+    "The Commemoration of the Reign of Emperor Constantine, in Rome": "Emperor Constantine the Great",
+    "The Sun Stood Still for Joshua, Son of Nun": "Joshua, the son of Nun",
+    "The Annunciation of the Angel to St. Joachim, with the Birth of the Virgin St. Mary": "St. Joachim, Father of the Virgin Mary",
+    "The Raising of Lazarus from the Dead": "St. Lazarus, the Beloved",
+    "St. Clemus and his companions to Alexandria": "St. Clemus and His Companions",
+    "St. Basilius (Basil) the Great, Bishop of Caesarea": "St. Basil the Great, Archbishop of Caesarea, Cappadocia",
+    "Julius El-Akfehasi, the Writer of the Biography of the Martyrs": "St. Julius of Aqfahs (El-Akfehasi), the Writer of the Biography of Martyrs, and his companions",
+    "Seven Martyrs on the Mount of St. Antonius": "The Seven Martyrs on the Mount of St. Antonius",
+    "St. Theodore, the Prince, to the city of Shotb": "St. Theodore of Shotep",
+    "Virgin, Mouharaque in Quosquam": "St. Mary, the Theotokos",
+    "Virgin Lady known as El-Mahamma": "St. Mary, the Theotokos",
+    "Four Incorporeal Creatures": "The Four Incorporeal Creatures",
+    "St. Abu-Nofer (Onuphrius) the Hermit": "St. Abba Nofer, the Anchorite",
+    "St. Bacchus": "Sts. Sergius and Bacchus",
+    "St. Sergius, the Friend of St. Bacchus": "Sts. Sergius and Bacchus",
+    "Prince Theodore El-Shotbe and Prince Theodore El-Mishreke": "Sts. Theodore El-Shotbe and Theodore El-Mishreke",
+    "St. Yehnes (John) Kama, From His Monastery to the Syrian Monastery": "St. John Kama (Khame), the Priest",
+    "St. Victor, Ebn-Romanus": "St. Boctor (Victor), Ebn Romanus",
+    "St. Boctor (Victor) in Sho, east of El-Khesous, in the diocese of Abnub": "St. Boctor (Victor), Ebn Romanus",
+    "St. John El-Heraquly": "St. John of Heraclia",
+    "St. Abiskhiron (of Qalin) El-kelieni": "St. Abaskhiroun El-Qalin",
+    "St. Claudius (Ekladius), in the City of Bakour": "St. Claudius",
+    "St. Titus to Constantinople": "St. Titus, the Apostle",
+    "Anba Bishay and Anba Peter": "Sts. Bishay and Botros (Peter)",
+    "150 Men and 24 Women from the City of Ansena": "The 150 Men and 24 Women of Ansena",
+    "Martyrs of Akhmeem (Akhmim)": "The Martyrs of Akhmeem",
+    "Children of Bethlehem": "The Children of Bethlehem",
+    "Ascension of the Prophet Elijah Alive into Heaven": "Elijah the Prophet",
+    "Four Archons in Esna": "The Four Archons of Esna",
+    "The Four Archons of Esna": "The Four Archons of Esna",
+    "St. Isaac el-Defrawi of Tiphr e": "St. Isaac, of Tiphre (El-Defrawi)",
+    "St. Peter, the Seal of the Martyrs, in Alexandria": "St. Peter, the Seal of the Martyrs, 17th Pope of Alexandria",
+    "Forty-Nine Elders of the Wilderness of Shiheet": "The Forty-Nine Elders of Shiheet",
+    "The Forty-Nine Saints, the Elders of Shiheet, and Martinos and His Son Zius": "The Forty-Nine Elders of Shiheet",
+    "St. Martianus (Martinianus) the Monk to Antioch": "St. Marcian (Martinianus)",
+    "St. Theodore (Tadros), the Oriental (el-Mishreke)": "St. Theodore El-Mishreke (the Oriental)",
+    "St. Demetrius, 12th Pope of Alexandria": "St. Demetrius I, the 12th Patriarch of Alexandria, the Vinedresser",
+    "St. Matthew (Mettaos) El-Fakhory in the Mount of Esna": "St. Mettaos El-Fakhoury (Matthew the Poor)",
+    "Abba Klog, the Priest": "Anba Kloag (Bagoug) the Priest",
+    "Anba Sarabamon, Bishop of Nikios": "St. Sarapamon, Bishop of Nikiu",
+    "St. Abba Sarapamoun, Bishop of Nikiu": "St. Sarapamon, Bishop of Nikiu",
+    "St. Sarapamon, Bishop of Niku": "St. Sarapamon, Bishop of Nikiu",
+    "Sts. Cyrus and John (Abuqir and John)": "Sts. Cyrus, John, the Three Virgins and Their Mother",
+    "St. Abba Fam (Bifam)": "St. Bifam",
+    "St. Andrew the Apostle": "St. Andrew, One of the Twelve Apostles",
+    "Thirty Thousand Christians in Alexandria": "The Thirty Thousand Martyrs of Alexandria",
+    "St. John, the Short, to the Wilderness of Scetis": "St. John Colobos (the Short)",
+    "The Great St. John Colobos (the Short)": "St. John Colobos (the Short)",
+    "St. Pantaleemon the Physician": "St. Panteleimon, the Physician",
+    "Pope Sinuthius (Shenouda I), 55th Patriarch of Alexandria": "Pope Shenouda I, 55th Patriarch of Alexandria",
+    "St. Eustathius (Eustace), his Wife and his Two Sons": "St. Eustathius (Eustace), his Wife and his Two Sons",
+    "St. Eustathius, his Two Sons and his Wife": "St. Eustathius (Eustace), his Wife and his Two Sons",
+    "Sts. Cosmas, Damian, Their Brothers and Their Mother": "Sts. Cosmas, Demian, Their Brothers and Their Mother",
+    "St. Poimen (Anba Baymon) the Hermit": "St. Poemen, the Hermit",
+    "St. Daoud (David), the Prophet": "David the Prophet and King",
+    "Lazarus, the Beloved of the Lord": "St. Lazarus, the Beloved",
+    "The Entrance of Saint Mary into the Temple at Jerusalem": "St. Mary, the Theotokos",
+  };
+  const plain = (t) => t.toLowerCase().replace(/\([^)]*\)/g, " ").replace(/\b(the|st|sts|saint|saints|abba|anba|of|and)\b/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+  // Synaxarium entries that step 1 (feasts of the Lord, fasts, Cross, Nayrouz, Paramoun, Joyous 29th) already adds:
+  // left out of search so nobody gets the same day twice
+  const IN_STEP1 = /^(?:Feast of El-Nayrouz|Feast of the Honorable Cross|The (?:Second|Third) day of the Feast of the Cross|Joyous 29th|Feast of the Transfiguration|The Beginning of the Fast of the Nativity|The Feast of the Glorified Birth|The Paramoun|The Honorable Theophany Feast|The Feast of the Wedding at Cana|The Honorable Feast of the Circumcision|The Feast of Presenting the Lord|The Appearance of the Honorable Cross|The Feast of the Glorious Annunciation|The Resurrection of the Lord Christ|The Entrance of the Lord Christ into the Land of Egypt|The Feast of Pentecost|The Commemoration of the Ascension of Our Lord|The Crucifixion of Our Lord|The Feast of the Annunciation, the Nativity, and the Resurrection)/;
+  const inStep1 = (s) => IN_STEP1.test(s.name);
+  const keyCache = new WeakMap();
+  function saintKeys(saints) {   // id -> saint name (null for Church feasts and events)
+    if (keyCache.has(saints)) return keyCache.get(saints);
+    const info = saints.map((s) => {
+      for (const [name, re, excl] of GROUPS) if (re.test(s.source) && !(excl && excl.test(s.source))) return { s, key: name, fixed: true };
+      if (SAME[s.name]) return { s, key: SAME[s.name], fixed: true };
+      if (EVENT.test(s.name)) return { s, key: null, fixed: true };
+      let n = s.name, of = OF.test(n);
+      if (of) n = n.replace(OF, "");
+      n = n.split(" – ")[0].trim().replace(/^Saints /, "Sts. ").replace(/^Saint /, "St. ");
+      return { s, key: SAME[n] || n, of, fixed: !!SAME[n] };
+    });
+    const byPlain = new Map();   // same name, different spelling/punctuation
+    for (const x of info) if (x.key && !x.of) { const k = plain(x.key); if (!byPlain.has(k)) byPlain.set(k, x.key); }
+    for (const x of info) if (x.key && !x.fixed) {
+      const k = plain(x.key);
+      if (byPlain.has(k)) { x.key = byPlain.get(k); continue; }
+      if (x.of) {   // "Relics of St. X, known as …" -> St. X
+        let best = null;
+        for (const [pk, nm] of byPlain) if (pk.includes(" ") && k.startsWith(pk + " ") && (!best || pk.length > best[0].length)) best = [pk, nm];
+        if (best) x.key = best[1];
+      }
+    }
+    const out = new Map(info.map((x) => [x.s.id, x.key]));
+    keyCache.set(saints, out);
+    return out;
   }
-  function saintIndex(saints) {   // name -> ids of all its feast days
+  function saintIndex(saints) {   // saint name -> ids of all its feast days
     const m = new Map();
-    for (const s of saints) { const k = saintKey(s); if (!m.has(k)) m.set(k, []); m.get(k).push(s.id); }
+    for (const [id, k] of saintKeys(saints)) if (k) { if (!m.has(k)) m.set(k, []); m.get(k).push(id); }
     return m;
   }
 
@@ -762,11 +854,8 @@
   const currentGroupName = (n) => RENAMED[n] || n;
   function groupIds(saints, names) {
     names = names.map(currentGroupName);
-    const out = new Set();
-    for (const [name, re, excl] of GROUPS) {
-      if (!names.includes(name)) continue;
-      for (const s of saints) if (re.test(s.source) && !(excl && excl.test(s.source))) out.add(s.id);
-    }
+    const out = new Set(), idx = saintIndex(saints);
+    for (const n of names) for (const id of idx.get(n) || []) out.add(id);
     return out;
   }
 
@@ -903,7 +992,7 @@
   }
 
   const GROUP_NAMES = GROUPS.map((g) => g[0]);
-  const api = { MONTHS, CATEGORIES, GROUP_NAMES, dateToCoptic, copticToDate, pascha, fixedOccurrences, flattenSaints, buildGroups, groupIds, currentGroupName, saintKey, saintIndex, buildSeries, matches, buildEvents, toICS, ymd, copticLabel };
+  const api = { MONTHS, CATEGORIES, GROUP_NAMES, dateToCoptic, copticToDate, pascha, fixedOccurrences, flattenSaints, buildGroups, groupIds, currentGroupName, saintKeys, saintIndex, inStep1, buildSeries, matches, buildEvents, toICS, ymd, copticLabel };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.CopticCore = api;
 })(typeof window !== "undefined" ? window : globalThis);
@@ -957,6 +1046,8 @@
   const byId = new Map(saints.map((s) => [s.id, s]));
   const allGroups = C.buildGroups(saints);
   const saintIdx = C.saintIndex(saints);   // saint name -> all its feast days (for popular saints that aren't standard shortcuts)
+  const keyOf = C.saintKeys(saints);       // feast day -> its saint (null for Church feasts and events)
+  const saintOf = (id) => { const k = keyOf.get(id); return k && saintIdx.get(k).length > 1 ? k : null; };   // saints with several days
   // A shortcut is "on" when picked; a popular searched saint is "on" when all its feast days are picked
   const isOn = (g) => g.dyn ? g.ids.every((id) => state.ids.includes(id)) : state.groups.includes(g.name);
   // 30 saint buttons: the saints people pick most (even ones found by searching), then the usual shortcuts to fill up.
@@ -1034,7 +1125,7 @@
   const openStory = new Set();
   function saintRow(s, sel, sub) {
     return `<label class="row"><input type="checkbox" data-id="${s.id}" ${sel.has(s.id) ? "checked" : ""}>
-      <span><div class="n">${sub ? C.copticLabel(s.cm, s.cd) : s.name}${s.hasHymn && !sub ? '<span class="badge">hymns</span>' : ""}</div>
+      <span><div class="n">${sub ? C.copticLabel(s.cm, s.cd) : s.name}${!sub && keyOf.get(s.id) === null ? '<span class="badge">Church event</span>' : ""}${s.hasHymn && !sub ? '<span class="badge">hymns</span>' : ""}</div>
       <div class="m">${sub ? "next " + nextDate(s) : C.copticLabel(s.cm, s.cd) + " · next " + nextDate(s)}${!sub && s.source !== s.name ? ` · <i>${s.source}</i>` : ""}</div>
       ${sub ? "" : `<div class="s${openStory.has(s.id) ? " open" : ""}">${s.summary}</div>` +
         (s.summary.length > 120 ? `<button class="rm" type="button" data-rm="${s.id}">${openStory.has(s.id) ? "Show less" : "Read more"}</button>` : "")}</span></label>`;
@@ -1051,22 +1142,42 @@
       <button class="more" data-toggle="${sr.name}">${isOpen ? "Hide months ▴" : "Pick months ▾"}</button></span></label>
       ${isOpen ? `<div class="subrows">${sr.members.map((m) => saintRow(m, sel, true)).join("")}</div>` : ""}</div>`;
   }
+  // One row per saint; "Show days" lists each of the saint's feast days so single days can be unticked
+  const dayLabel = (s, key) => s.name === key ? "Commemoration" : s.name.startsWith(key.split(",")[0] + " – ") ? s.name.slice(s.name.indexOf(" – ") + 3) : s.name;
+  function saintGroupRow(key, sel) {
+    const ids = saintIdx.get(key), days = ids.map((id) => byId.get(id)).sort((a, b) => a.cm - b.cm || a.cd - b.cd);
+    const n = ids.filter((id) => sel.has(id)).length;
+    const next = days.map((m) => C.fixedOccurrences(m.cm, m.cd, now.getFullYear(), now.getFullYear() + 1).find((o) => o.date >= todayUTC))
+      .filter(Boolean).sort((a, b) => a.date - b.date)[0];
+    const nextTxt = next ? next.date.toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" }) : "";
+    const isOpen = open.has(key), k = key.replace(/"/g, "&quot;");
+    return `<div class="seriesbox"><label class="row series"><input type="checkbox" data-saint="${k}" ${n === ids.length ? "checked" : ""} ${n && n < ids.length ? "data-partial" : ""}>
+      <span><div class="n">${key}</div>
+      <div class="m">${ids.length} feast days${n && n < ids.length ? ` · ${n} of ${ids.length} picked` : ""} · next ${nextTxt}</div>
+      <button class="more" data-toggle="${k}">${isOpen ? "Hide days ▴" : "Show days ▾"}</button></span></label>
+      ${isOpen ? `<div class="subrows">${days.map((s) => `<label class="row"><input type="checkbox" data-id="${s.id}" ${sel.has(s.id) ? "checked" : ""}>
+        <span><div class="n">${dayLabel(s, key)}</div><div class="m">${C.copticLabel(s.cm, s.cd)} · next ${nextDate(s)}</div>
+        <div class="s${openStory.has(s.id) ? " open" : ""}">${s.summary}</div>${s.summary.length > 120 ? `<button class="rm" type="button" data-rm="${s.id}">${openStory.has(s.id) ? "Show less" : "Read more"}</button>` : ""}</span></label>`).join("")}</div>` : ""}</div>`;
+  }
   function renderList() {
     const q = $("q").value.trim();
     const sel = selectedIds();
     let rows;
     if (!q) rows = saints.filter((s) => sel.has(s.id));
-    else rows = saints.filter((s) => C.matches(s, q) || (seriesOf.has(s.id) && C.matches({ name: seriesOf.get(s.id).name, source: "", cm: s.cm, cd: s.cd }, q)));
-    // Collapse monthly repeaters into one item, placed where their first member appears
+    else rows = saints.filter((s) => !C.inStep1(s) || sel.has(s.id)).filter((s) => C.matches(s, q) || (seriesOf.has(s.id) && C.matches({ name: seriesOf.get(s.id).name, source: "", cm: s.cm, cd: s.cd }, q))
+      || (saintOf(s.id) && C.matches({ name: saintOf(s.id), source: "", cm: s.cm, cd: s.cd }, q)));
+    // One item per saint (all their feast days together), and monthly repeaters as one item
     const items = []; const seen = new Set();
     for (const s of rows) {
-      const sr = seriesOf.get(s.id);
-      if (sr) { if (!seen.has(sr.name)) { seen.add(sr.name); items.push({ sr }); } }
+      const key = saintOf(s.id), sr = seriesOf.get(s.id);
+      if (key) { if (!seen.has("k:" + key)) { seen.add("k:" + key); items.push({ key }); } }
+      else if (sr) { if (!seen.has(sr.name)) { seen.add(sr.name); items.push({ sr }); } }
       else items.push({ s });
     }
     if (!q) $("count").innerHTML = items.length ? `${items.length} selected` : "Search to pick individual saints. Your selections show here.";
-    else $("count").textContent = `${items.length} match${items.length === 1 ? "" : "es"}`;
-    $("list").innerHTML = items.slice(0, 200).map((it) => it.sr ? seriesRow(it.sr, sel) : saintRow(it.s, sel, false)).join("") +
+    else $("count").textContent = `${items.length} match${items.length === 1 ? "" : "es"}` +
+      (saints.some((s) => C.inStep1(s) && !sel.has(s.id) && C.matches(s, q)) ? " · Feasts of the Lord, fasts and Joyous 29th are in step 1 above" : "");
+    $("list").innerHTML = items.slice(0, 200).map((it) => it.key ? saintGroupRow(it.key, sel) : it.sr ? seriesRow(it.sr, sel) : saintRow(it.s, sel, false)).join("") +
       (items.length > 200 ? `<div class="count" style="padding:8px 6px">Showing 200 of ${items.length}. Keep typing to narrow it down.</div>` : "");
     $("list").querySelectorAll("[data-partial]").forEach((el) => (el.indeterminate = true));
   }
@@ -1096,7 +1207,8 @@
   $("q").addEventListener("input", renderList);
   $("list").addEventListener("change", (e) => {
     const t = e.target;
-    if (t.dataset.series) setIds(series.get(t.dataset.series).members.map((m) => m.id), t.checked);
+    if (t.dataset.saint) setIds(saintIdx.get(t.dataset.saint), t.checked);
+    else if (t.dataset.series) setIds(series.get(t.dataset.series).members.map((m) => m.id), t.checked);
     else if (t.dataset.id) setIds([t.dataset.id], t.checked);
     else return;
     renderList(); update();
@@ -1114,8 +1226,12 @@
     const ids = state.ids.filter((x) => !inGroups.has(x) && byId.has(x));
     const tags = [], seen = new Set();
     for (const id of ids) {
-      const sr = seriesOf.get(id);
-      if (sr) {
+      const key = saintOf(id), sr = seriesOf.get(id);
+      if (key) {
+        if (seen.has("k:" + key)) continue; seen.add("k:" + key);
+        const all = saintIdx.get(key), mine = all.filter((x) => ids.includes(x));
+        tags.push({ label: key, date: mine.length < all.length ? `${mine.length} of ${all.length} days` : "all days", ids: mine });
+      } else if (sr) {
         if (seen.has(sr.name)) continue; seen.add(sr.name);
         const mine = sr.members.filter((m) => ids.includes(m.id)).map((m) => m.id);
         tags.push({ label: sr.name, date: mine.length < sr.members.length ? `${mine.length} of ${sr.members.length} months` : "every month", ids: mine });
