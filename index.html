@@ -286,6 +286,22 @@
           <div style="margin-top:12px"><button class="linkbtn" id="forget" type="button">Start a separate calendar on this device</button></div>
         </div>
       </div>
+      <div class="note" id="alertsBox" style="margin-top:12px" hidden>
+        <b>App alerts with the Coptic Calendar logo</b> <span class="m" style="font-size:12.5px">(optional)</span>
+        <p id="alStatus" style="margin:6px 0 10px"></p>
+        <ol id="alSteps" style="margin:0 0 10px;padding-left:20px" hidden>
+          <li>Tap <b>Share</b> <span aria-hidden="true">⬆︎</span> at the bottom of Safari.</li>
+          <li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+          <li>Open <b>Coptic Calendar</b> from your Home Screen and tap <b>Turn on app alerts</b> there.</li>
+        </ol>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn primary" id="alSetup" type="button" hidden>Set up app alerts</button>
+          <button class="btn primary" id="alOn" type="button" hidden>Turn on app alerts</button>
+          <button class="btn ghost" id="alTest" type="button" hidden style="grid-column:auto">Send a test alert</button>
+          <button class="linkbtn" id="alOff" type="button" hidden>Turn off</button>
+        </div>
+        <p class="m" id="alTip" style="margin:10px 0 0;font-size:13px" hidden>Your calendar's own evening reminder is also on, so you'd get two alerts. Turn off <b>Remind me the evening before</b> above to keep just the app alert.</p>
+      </div>
       <div id="dlBox">
         <p class="sub" style="margin-top:12px"><b>One-time file instead:</b> a snapshot that won't update if you change your picks later.</p>
         <div class="range">
@@ -1168,6 +1184,7 @@
     }
     $("barText").innerHTML = !has ? `<b>${n}</b> events ready` : d ? "<b>Unsaved changes</b>" : "Calendar up to date ✓";
     $("jump").textContent = d ? "Save" : "Add";
+    if (typeof renderAlerts === "function" && document.getElementById("alStatus")) try { renderAlerts(); } catch (e) {}
   }
   const feedUrl = (p) => `${API}/feed/${sub.id}/${p}.ics`;
   const webcal = (u) => u.replace(/^https?:/, "webcal:");
@@ -1182,6 +1199,7 @@
       if (!sub) { const r = await api("POST", "/api/subs", body); sub = { id: r.id, key: r.key }; $("deleted").hidden = true; }
       else await api("PUT", `/api/subs/${sub.id}?key=${encodeURIComponent(sub.key)}`, body);
       savedJSON = JSON.stringify(body.picks); remember(); ok = true;
+      if (typeof refreshAlerts === "function") refreshAlerts();
       if (!quiet) toast("Saved. Your calendar will update by itself");
     } catch (e) { toast(e.message); }
     busy = false; update();
@@ -1323,11 +1341,122 @@
     $("synNext").onclick = () => { day = new Date(+day + DAYMS); show(); };
     $("synClose").onclick = () => dlg.close();
     dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
-    if (location.hash === "#todays-saints") open();
+    function fromHash() {
+      if (location.hash === "#todays-saints") open();
+      if (location.hash === "#tomorrows-saints") { open(); day = new Date(+todayUTC + DAYMS); show(); }
+    }
+    fromHash();
+    window.addEventListener("hashchange", fromHash);
   })();
+
+  // ---------- App alerts (optional web push, with the site's logo) ----------
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  const pushOK = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  let swReg = null, alBusy = false;
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").then((r) => (swReg = r)).catch(() => {});
+  const alOnFlag = () => { try { return !!localStorage.getItem("cfc-push"); } catch (e) { return false; } };
+  const setAlFlag = (v) => { try { v ? localStorage.setItem("cfc-push", String(Date.now())) : localStorage.removeItem("cfc-push"); } catch (e) {} };
+  const hourLabel = () => ({ 17: "5 pm", 18: "6 pm", 19: "7 pm" }[state.eveHour] || "6 pm");
+  const u8 = (b64) => { b64 = b64.replace(/-/g, "+").replace(/_/g, "/"); while (b64.length % 4) b64 += "="; return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); };
+
+  // Alert times for the next ~4 months, worked out here from your picks
+  function alertSchedule() {
+    const y = now.getFullYear(), hour = state.eveHour || 18;
+    const ev = C.buildEvents({ saints, saintIds: [...selectedIds()], categories: state.cats, startYear: y, endYear: y + 1 })
+      .filter((e) => e.date > todayUTC && e.date - todayUTC <= 120 * DAYMS);
+    const days = new Map();
+    for (const e of ev) {
+      const k = C.ymd(e.date); if (!days.has(k)) days.set(k, { date: e.date, feasts: [], fasts: [] });
+      const t = e.title.replace(/ – Monthly Commemoration$/, "");
+      (e.cat === "fasts" || e.cat === "paramoun" ? days.get(k).fasts : days.get(k).feasts).push(t);
+    }
+    const out = [];
+    for (const { date, feasts, fasts } of days.values()) {
+      const t = new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() - 1, hour, 0, 0).getTime();
+      if (t <= Date.now()) continue;
+      out.push({ t, title: feasts.length ? "Tonight begins" : "Tomorrow",
+        body: [feasts.join(" · "), fasts.length ? (feasts.length ? "Tomorrow: " : "") + fasts.join(" · ") : ""].filter(Boolean).join("\n"),
+        url: "/#tomorrows-saints" });
+    }
+    const list = out.slice(0, 150);
+    const last = list.length ? list[list.length - 1].t : Date.now() + 100 * DAYMS;
+    list.push({ t: Math.min(last, Date.now() + 100 * DAYMS) - 2 * 3600e3, title: "Keep your feast alerts coming",
+      body: "Open Coptic Calendar from your Home Screen to refresh your alerts for the coming months.", url: "/" });
+    return list.sort((a, b) => a.t - b.t);
+  }
+  async function pushSub() {
+    const reg = swReg || (await navigator.serviceWorker.ready);
+    return { reg, s: await reg.pushManager.getSubscription() };
+  }
+  async function sendSchedule(s) {
+    const r = await api("POST", `/api/push?id=${sub.id}&key=${encodeURIComponent(sub.key)}`, { subscription: s.toJSON(), schedule: alertSchedule() });
+    setAlFlag(true);
+    return r;
+  }
+  async function refreshAlerts() {
+    if (!API || !pushOK || !sub || !alOnFlag() || Notification.permission !== "granted") return;
+    try { const { s } = await pushSub(); if (s) await sendSchedule(s); } catch (e) { /* try again next time */ }
+  }
+  function renderAlerts() {
+    if (!API) return;
+    $("alertsBox").hidden = false;
+    const on = pushOK && alOnFlag() && Notification.permission === "granted";
+    const iosTab = isIOS && !standalone;
+    $("alSetup").hidden = !(iosTab && !on) || !$("alSteps").hidden;
+    $("alOn").hidden = iosTab || !pushOK || on;
+    $("alTest").hidden = $("alOff").hidden = !on;
+    $("alTip").hidden = !(on && state.eve);
+    $("alSetup").disabled = $("alOn").disabled = $("alTest").disabled = alBusy;
+    if (!$("alSteps").hidden && !on) { $("alStatus").textContent = "Almost there:"; return; }
+    $("alStatus").innerHTML = on ? `App alerts are on. You'll get an alert at <b>${hourLabel()}</b> the evening before each day you picked.`
+      : iosTab ? "Get an alert with the Coptic Calendar logo the evening before each day you picked. On iPhone, this works once Coptic Calendar is on your Home Screen."
+      : !pushOK ? "This browser doesn't support app alerts."
+      : Notification.permission === "denied" ? "Notifications are blocked for this site. Allow them in your phone's Settings, then try again."
+      : `Get an alert with the Coptic Calendar logo at <b>${hourLabel()}</b> the evening before each day you picked.`;
+  }
+  $("alSetup").onclick = async () => {
+    alBusy = true; renderAlerts();
+    if (await saveSub(true)) {
+      // Adding to the Home Screen from this address brings your calendar into the Home Screen app
+      history.replaceState(null, "", location.pathname + "?edit=" + sub.id + "." + sub.key + "&alerts=1");
+      $("alSteps").hidden = false;
+    }
+    alBusy = false; renderAlerts();
+  };
+  $("alOn").onclick = async () => {
+    const perm = Notification.requestPermission(); // ask right away, while the tap still counts
+    alBusy = true; renderAlerts();
+    try {
+      if ((await perm) !== "granted") { toast("Notifications weren't allowed"); return; }
+      if (!(await saveSub(true))) return;
+      const key = (await (await fetch(API + "/api/push/key")).json()).key;
+      let { reg, s } = await pushSub();
+      if (!s) s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(key) });
+      const r = await sendSchedule(s);
+      toast(`App alerts are on (${r.alerts} coming up)`);
+    } catch (e) { toast("Couldn't turn on app alerts: " + e.message); }
+    finally { alBusy = false; renderAlerts(); }
+  };
+  $("alTest").onclick = async () => {
+    alBusy = true; renderAlerts();
+    try { await api("POST", `/api/push/test?id=${sub.id}&key=${encodeURIComponent(sub.key)}`); toast("Test alert sent"); }
+    catch (e) { toast("Test didn't go through: " + e.message); }
+    alBusy = false; renderAlerts();
+  };
+  $("alOff").onclick = async () => {
+    try { const { s } = await pushSub(); if (s) await s.unsubscribe(); } catch (e) {}
+    try { if (sub) await api("DELETE", `/api/push?id=${sub.id}&key=${encodeURIComponent(sub.key)}`); } catch (e) {}
+    setAlFlag(false); renderAlerts(); toast("App alerts are off");
+  };
+  renderAlerts();
 
   if (sub || new URLSearchParams(location.search).get("edit")) $("how").open = false;
   if (API) {
+    const params = new URLSearchParams(location.search);
+    if (params.get("alerts")) { $("moreOpts").open = true; setTimeout(() => $("alertsBox").scrollIntoView({ behavior: "smooth", block: "center" }), 600); }
+    const lastAl = alOnFlag() ? +localStorage.getItem("cfc-push") : 0;
+    if (lastAl && Date.now() - lastAl > 20 * 3600e3) setTimeout(refreshAlerts, 2500);
     const edit = new URLSearchParams(location.search).get("edit");
     if (edit && /^[a-z0-9]+\.[a-z0-9]+$/.test(edit)) {
       history.replaceState(null, "", location.pathname);
