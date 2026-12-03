@@ -564,6 +564,7 @@
   // Keyed by "month-day|title in the source file", so edits elsewhere in the file don't break it.
   const M = (n) => "Archangel Michael – " + n, MARY = (n) => "St. Mary – " + n;
   const TITLES = {
+    "10-24|St. Moses the Ethiopian": "St. Moses the Strong",
     "1-12|Archangel Michael (Monthly Commemoration)": M("Monthly Commemoration"),
     "2-12|Archangel Michael (Monthly Commemoration)": M("Monthly Commemoration"),
     "3-12|The Honorable Archangel Michael": M("Annual Feast"),
@@ -700,7 +701,7 @@
     ["Sts. Peter and Paul", /Peter and Paul, the Apostles/],
     ["St. Paul the First Hermit", /Paul, the First Hermit/],
     ["St. Pishoy", /Pishoy \(Bishoy\)|Anba Bishoy/],
-    ["St. Moses the Black", /Moses the Ethiopian/],
+    ["St. Moses the Strong", /Moses the Ethiopian/],
     ["St. Athanasius the Apostolic", /Athanasius,? the Apostolic/],
     ["St. Cyril of Alexandria", /Cyril of Alexandria/],
     ["St. Shenouda the Archimandrite", /Shenouda,? the Archimandrite|Abba Shenouda, the/, /Disciple/],
@@ -861,7 +862,7 @@
   }
 
   // Saint shortcuts that were renamed: calendars saved with the old name keep working
-  const RENAMED = { "St. Abu Sefein (Mercurius)": "St. Philopater Mercurius" };
+  const RENAMED = { "St. Abu Sefein (Mercurius)": "St. Philopater Mercurius", "St. Moses the Black": "St. Moses the Strong" };
   const currentGroupName = (n) => RENAMED[n] || n;
   function groupIds(saints, names) {
     names = names.map(currentGroupName);
@@ -1066,7 +1067,7 @@
   const SLOTS = 30, groups = [];
   function setButtons(top) {
     const list = [], add = (g) => { if (g && !list.some((x) => x.name === g.name)) list.push(g); };
-    for (const k of top) { if (list.length >= SLOTS) break; add(allGroups.find((g) => g.name === k) || (saintIdx.has(k) ? { name: k, ids: saintIdx.get(k), dyn: true } : null)); }
+    for (let k of top) { k = C.currentGroupName(k); if (list.length >= SLOTS) break; add(allGroups.find((g) => g.name === k) || (saintIdx.has(k) ? { name: k, ids: saintIdx.get(k), dyn: true } : null)); }
     for (const g of allGroups) { if (list.length >= SLOTS) break; add(g); }
     for (const g of allGroups) if (state.groups.includes(g.name)) add(g);
     groups.length = 0; groups.push(...list);
@@ -1163,11 +1164,11 @@
     const nextTxt = next ? next.date.toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" }) : "";
     const isOpen = open.has(key), k = key.replace(/"/g, "&quot;");
     return `<div class="seriesbox"><label class="row series"><input type="checkbox" data-saint="${k}" ${n === ids.length ? "checked" : ""} ${n && n < ids.length ? "data-partial" : ""}>
-      <span><div class="n">${key}</div>
+      <span><div class="n">${key}${days.some((s) => s.hasHymn) ? '<span class="badge">hymns</span>' : ""}</div>
       <div class="m">${ids.length} feast days${n && n < ids.length ? ` · ${n} of ${ids.length} picked` : ""} · next ${nextTxt}</div>
       <button class="more" data-toggle="${k}">${isOpen ? "Hide days ▴" : "Show days ▾"}</button></span></label>
       ${isOpen ? `<div class="subrows">${days.map((s) => `<label class="row"><input type="checkbox" data-id="${s.id}" ${sel.has(s.id) ? "checked" : ""}>
-        <span><div class="n">${dayLabel(s, key)}</div><div class="m">${C.copticLabel(s.cm, s.cd)} · next ${nextDate(s)}</div>
+        <span><div class="n">${dayLabel(s, key)}${s.hasHymn ? '<span class="badge">hymns</span>' : ""}</div><div class="m">${C.copticLabel(s.cm, s.cd)} · next ${nextDate(s)}</div>
         <div class="s${openStory.has(s.id) ? " open" : ""}">${s.summary}</div>${s.summary.length > 120 ? `<button class="rm" type="button" data-rm="${s.id}">${openStory.has(s.id) ? "Show less" : "Read more"}</button>` : ""}</span></label>`).join("")}</div>` : ""}</div>`;
   }
   function renderList() {
