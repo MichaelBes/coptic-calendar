@@ -1098,10 +1098,9 @@
   function renderGroups() {
     setButtons(pickedByOthers);
     const all = groups.map((g, i) => ({ g, i }));
-    const keep = all.filter(({ g }) => isOn(g));   // never hide what you picked
-    for (const name of pickedByOthers) { if (keep.length >= limit) break; const x = all.find(({ g }) => g.name === name); if (x && !keep.includes(x)) keep.push(x); }
-    for (const x of all) { if (keep.length >= limit) break; if (!keep.includes(x)) keep.push(x); }
-    const shown = all.filter((x) => keep.includes(x)); // keep the list's own order
+    // Your own picks first, then the most picked saints in order: the first 10 of those, or all of them
+    const mine = all.filter((x) => isOn(x.g)), rest = all.filter((x) => !isOn(x.g));
+    const shown = [...mine, ...rest.slice(0, limit)];
     $("groups").innerHTML = shown.map(({ g, i }) =>
       `<button class="chip" data-g="${i}" aria-pressed="${isOn(g)}">${g.name}<small>${g.ids.length}</small></button>`).join("");
     const hidden = groups.length - shown.length;
