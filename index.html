@@ -745,7 +745,11 @@
   }
 
   // Ids for just the named groups (cheaper than building every group)
+  // Saint shortcuts that were renamed: calendars saved with the old name keep working
+  const RENAMED = { "St. Abu Sefein (Mercurius)": "St. Philopater Mercurius" };
+  const currentGroupName = (n) => RENAMED[n] || n;
   function groupIds(saints, names) {
+    names = names.map(currentGroupName);
     const out = new Set();
     for (const [name, re, excl] of GROUPS) {
       if (!names.includes(name)) continue;
@@ -887,7 +891,7 @@
   }
 
   const GROUP_NAMES = GROUPS.map((g) => g[0]);
-  const api = { MONTHS, CATEGORIES, GROUP_NAMES, dateToCoptic, copticToDate, pascha, fixedOccurrences, flattenSaints, buildGroups, groupIds, buildSeries, matches, buildEvents, toICS, ymd, copticLabel };
+  const api = { MONTHS, CATEGORIES, GROUP_NAMES, dateToCoptic, copticToDate, pascha, fixedOccurrences, flattenSaints, buildGroups, groupIds, currentGroupName, buildSeries, matches, buildEvents, toICS, ymd, copticLabel };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.CopticCore = api;
 })(typeof window !== "undefined" ? window : globalThis);
@@ -903,6 +907,7 @@
   // State (remembered in this browser only)
   let state = { cats: ["major", "fasts"], groups: [], ids: [], years: 5, eve: false, eveHour: 18, gmode: "events" };
   try { Object.assign(state, JSON.parse(localStorage.getItem("cfc-state") || "{}")); } catch (e) {}
+  state.groups = [...new Set((state.groups || []).map(C.currentGroupName))];
   const save = () => { try { localStorage.setItem("cfc-state", JSON.stringify(state)); } catch (e) {} };
 
   const dataP = fetch("saints.json").then((r) => r.json());
@@ -1227,7 +1232,7 @@
     try {
       const r = await api("GET", `/api/subs/${id}?key=${encodeURIComponent(key)}`);
       sub = { id, key };
-      Object.assign(state, { cats: r.picks.cats, groups: r.picks.groups, ids: r.picks.ids,
+      Object.assign(state, { cats: r.picks.cats, groups: [...new Set(r.picks.groups.map(C.currentGroupName))], ids: r.picks.ids,
         eve: r.picks.eve.on, eveHour: r.picks.eve.hour, gmode: r.picks.eve.gmode });
       savedJSON = JSON.stringify(picks()); remember();
       // Refresh the controls to match the saved picks
