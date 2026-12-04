@@ -102,9 +102,9 @@
       "hasHymn": false
     },
     {
-      "name": "St. Pisentius (Pisentios), Bishop of Qift",
+      "name": "St. Pisentius the Hermit, of the Mount of Todd",
       "nameArabic": "",
-      "summary": "A monk known for asceticism, humility, and love, Pisentius was chosen bishop of Qift for his virtues. He shepherded his flock with great care, teaching and comforting them, and was known for miracles and for his spiritual counsel. He departed in peace after a godly and virtuous life of service as bishop of Qift.",
+      "summary": "Pisentius was born in Armant to pagan parents and worked as a carpenter. He became a disciple of Sorus and lived as a hermit on the Mount of Todd.",
       "hasHymn": false
     }
   ],
@@ -1168,9 +1168,9 @@
   ],
   "1-26": [
     {
-      "name": "St. Eustathius (Eustace), his Wife and his Two Sons",
+      "name": "The Annunciation to Zacharias the Priest",
       "nameArabic": "",
-      "summary": "St. Eustathius was at first a pagan and a minister of the Roman Empire during the reign of Emperor Trajan (98-117 A.D.). While hunting deer in the desert, as was his custom, he saw a figure of a cross reaching to heaven and heard the voice of the Lord Christ calling him to adopt the faith. He told his wife and two sons, went to the bishop of Rome, who taught them the faith, baptized them, and changed his name to Eustathius. Hardships like those of Job the righteous then befell him: he lost his slaves, maidservants, and all his possessions, left Rome because of poverty, and on the way lost his wife and two sons, but by God's divine providence they found one another again and rejoiced greatly at their reunion. When Emperor Hadrian reigned (117 A.D.) and heard they had become Christians, he summoned them, ordered them to offer incense to the idols, and they refused; hungry vicious beasts released on them did not harm them. Finally he placed them in boiling oil, so they delivered up their souls into the hand of the Lord and received the crown of martyrdom.",
+      "summary": "On this day the Church remembers how the Archangel Gabriel appeared to Zacharias the priest in the temple and announced to him the birth of his son, St. John the Baptist.",
       "hasHymn": false
     }
   ],
@@ -1240,9 +1240,9 @@
   ],
   "2-1": [
     {
-      "name": "St. Anastasia",
+      "name": "St. Anastasia of Rome",
       "nameArabic": "",
-      "summary": "St. Anastasia was martyred in 250 A.D. She was from Rome, of a wealthy family, and a disciple of the priest Chrysogonus. She comforted confessors and distributed her wealth to the needy. During the persecution of Emperor Decius she was arrested, tortured by being hung by her hair, beaten, cut, and finally beheaded by the sword, receiving the crown of martyrdom.",
+      "summary": "St. Anastasia was martyred in 250 A.D. She was from Rome, of a wealthy family. She comforted confessors and distributed her wealth to the needy. During the persecution of Emperor Decius she was arrested, tortured by being hung by her hair, beaten, cut, and finally beheaded by the sword, receiving the crown of martyrdom.",
       "hasHymn": false
     }
   ],
@@ -1647,19 +1647,10 @@
   ],
   "2-25": [
     {
-      "name": "St. Abba Sarapamoun, Bishop of Nikiu",
+      "name": "St. Abib",
       "nameArabic": "",
-      "summary": "St. Sarapamoun was bishop of Nikiu, also called Menouf, and a contemporary of St. Peter the Martyr, Patriarch of Alexandria, under Emperor Diocletian. In the time of the martyrdom of St. Peter, Emperor Diocletian, and other emperors, many Christians were martyred, among them the holy Sarapamoun, who preached to the Christians at Nikiu and strengthened them in the faith. He was arrested, tortured severely, and martyred by beheading on Paope 25.",
-      "hasHymn": true,
-      "hymnIds": [
-        "Adam Psali for the Martyrdom of Saint Sarapamon Bishop of Niku",
-        "Watos Psali for the Martyrdom of Saint Sarapamon Bishop of Niku",
-        "Verses of the Cymbals",
-        "Doxology for St. Sarapamon",
-        "Gospel Response",
-        "Hymn of the Intercessions",
-        "Praxis Response"
-      ]
+      "summary": "The Church commemorates St. Abib on this day.",
+      "hasHymn": false
     },
     {
       "name": "The Consecration of the Church of the Martyr Julius El-Akfehasi, the Writer of the Biography of the Martyrs",
@@ -2265,7 +2256,7 @@
     {
       "name": "St. Philip the Apostle",
       "nameArabic": "",
-      "summary": "Philip was one of the twelve apostles, from Bethsaida, and he preached in Phrygia and Hierapolis, where he preached Christ and performed signs. He was opposed by idol-worshippers, was arrested, and was crucified upside down, though the narrative also says he was stoned and then crucified. He departed as a martyr-apostle.",
+      "summary": "Philip was one of the twelve apostles, from Bethsaida, and he preached in Phrygia and Hierapolis, where he preached Christ and performed signs. He was opposed by idol-worshippers, seized and crucified, and was martyred in 80 A.D. He was buried in Hierapolis.",
       "hasHymn": false
     },
     {
@@ -2691,7 +2682,7 @@
     {
       "name": "The Consecration of the Church of the Martyr Abe-Fam the Soldier",
       "nameArabic": "",
-      "summary": "It commemorates the consecration of the church of the martyr Abe-Fam (Epipham) the soldier, El-Tahawy, in the city of Abnub, in Assiut. The martyr himself was martyred on the first day of Paope.",
+      "summary": "The Church commemorates the consecration of the church of the martyr Abe-Fam (Epipham) the soldier, El-Tahawy, in the city of Abnub, in Assiut. The martyr himself was martyred on the first day of Paoni.",
       "hasHymn": true,
       "hymnIds": [
         "Adam Psali for the Martyrdom of Saint Abe-Fam the Soldier",
@@ -2931,9 +2922,9 @@
   ],
   "4-9": [
     {
-      "name": "St. Poemen, the Hermit",
+      "name": "St. Poemen the Confessor, of Ashmunein",
       "nameArabic": "",
-      "summary": "St. Poemen came from a good family and, after his parents died, gave his wealth to the poor and took up monastic life in the wilderness with his brother, in a place associated with St. John the Baptist. He was a disciple of Abba Joseph and remained there for about seventy years, departing at a very old age. Known as a man of silence, he taught that a person should speak only words that are profitable, and he died peacefully after a long life of prayer, fasting, and humility, fleeing praise and love of the world.",
+      "summary": "St. Poemen of Ashmunein was a steward who confessed Christ and was tortured at Ansena. He is also remembered for healing the Empress.",
       "hasHymn": false
     }
   ],
@@ -3369,7 +3360,7 @@
   ],
   "4-26": [
     {
-      "name": "St. Anastasia",
+      "name": "St. Anastasia of Sirmium",
       "nameArabic": "",
       "summary": "St. Anastasia was martyred in 304 A.D. She was born in Rome in 275 A.D. to a pagan father from the noble men of the city and a Christian mother, who baptized her secretly and nourished her daily with Christian teachings until she was firm in faith, with a priest secretly guiding her spirituality. When she reached marrying age, her father wedded her to a pagan youth against her wishes; she prayed fervently to be separated from him, and during his absence she visited, ministered to and comforted those imprisoned for the faith, until her husband learned of this, shut her in the house and placed guards around it. She prayed that God would save her from his hands, God answered by speeding up his death, and she then distributed her wealth among the poor, the imprisoned and those fighting for the faith. When her account reached Florus the Governor, she confessed the Lord Christ and did not deny him, refused his enticements of many precious gifts, and endured various tortures. He ordered her drowned in the sea, but by God's grace she came out unharmed; later he ordered her hung on a cross with a fire lit under her, and she delivered up her pure spirit and received the crown of martyrdom.",
       "hasHymn": false
@@ -4271,7 +4262,7 @@
       "hasHymn": false
     },
     {
-      "name": "St. Anastasia",
+      "name": "St. Anastasia the Patrician",
       "nameArabic": "",
       "summary": "This St. Anastasia was a noble, wealthy and beautiful woman of Constantinople in 576 A.D., whom the emperor wished to marry, but she refused and, with the empress's help, fled to Egypt aboard a private ship and built a convent near Alexandria. When the emperor continued to pursue her, she dressed in men's clothing, called herself Anastasy, and went to the wilderness of Shiheet, where she revealed her story to Anba Daniel, the hegumen, and was accepted into a cave in the inner wilderness. She lived there in seclusion for 28 years, unknown to others, receiving water and food weekly from Daniel's disciple, who left them at the door without seeing her, while she wrote her thoughts on pottery left there. When she fell ill, Daniel came to her, and she departed in peace after a life of hidden asceticism. She is a different Anastasia from the martyr of Rome commemorated on Koiahk 26.",
       "hasHymn": false
@@ -5766,7 +5757,7 @@
       "hasHymn": false
     },
     {
-      "name": "St. John, Bishop of Jerusalem",
+      "name": "St. John I, Bishop of Jerusalem",
       "nameArabic": "",
       "summary": "St. John was born to Jewish parents in Jerusalem, was well versed in the Law of Moses, and after debating Christians came to believe that Christ is the true God. He was baptized by St. Justus, Bishop of Jerusalem, was ordained a deacon, and was chosen as bishop after Justus departed. He shepherded the Church in Jerusalem with wisdom and teaching, and he is remembered for guiding the faithful during the rebuilding of Jerusalem under the emperor Hadrian. He departed in peace after a life of service and confession of the faith. He is a different John from John the Evangelist, John the Baptist, John of the Golden Gospel, and John Colobos.",
       "hasHymn": false
@@ -5858,9 +5849,9 @@
       "hasHymn": false
     },
     {
-      "name": "Pope Shenouda I, 55th Patriarch of Alexandria",
+      "name": "The Wonder at the Monastery of St. Macarius in the Days of Pope Shenouda I",
       "nameArabic": "",
-      "summary": "Pope Shenouda I was from El-Bahnasa, was raised by pious parents, and became a monk in the monastery of St. Macarius, where he was known for his virtue, worship, asceticism, and knowledge. He was ordained a priest, then a bishop, and was chosen as patriarch on the 10th of Parmoute in 571 A.M. (855 A.D.). He built several churches, including a church dedicated to St. Sergius in El-Bahnasa, and he opposed those who said the Holy Spirit was created. He departed on the 9th of Parmoute in 580 A.M. (864 A.D.) after sitting on the throne for eight years and nine months. He is a different Shenouda from Shenouda the Archimandrite, Shenouda III, and Shenouda El Bahnasawy.",
+      "summary": "On this day in 866 A.D., in the days of Pope Shenouda I, the 55th Patriarch of Alexandria, Berber raiders came against the Monastery of St. Macarius. The pope met them unarmed on Maundy Thursday, holding up his staff with the cross, and they fled. His departure is commemorated on the 24th of Parmouti.",
       "hasHymn": false
     }
   ],
@@ -5872,9 +5863,9 @@
       "hasHymn": false
     },
     {
-      "name": "Pope Gabriel II, 57th Patriarch of Alexandria",
+      "name": "Pope Gabriel II, 70th Patriarch of Alexandria",
       "nameArabic": "",
-      "summary": "Pope Gabriel II was from Cairo, became a monk in the monastery of St. Macarius, and was ordained a priest before becoming patriarch in 1146 A.M. (1430 A.D.). He was a virtuous, pious, and learned patriarch who cared for the needs of the poor, and he issued some canons forbidding the appointment of bishops who were not from the Coptic Orthodox faith. He sat on the throne for thirteen years, then departed in peace in 1159 A.M. (1443 A.D.), after which he was buried in the Church of St. Mercurius in Old Cairo.",
+      "summary": "Pope Gabriel II was born in Old Cairo in 1084 A.D. and became the 70th Patriarch of Alexandria. He departed in peace in 1145 A.D.",
       "hasHymn": false
     }
   ],
@@ -6954,7 +6945,7 @@
     {
       "name": "St. Abe-Fame",
       "nameArabic": "",
-      "summary": "Abe-Fame was from the village of Oseem and was a soldier who confessed Christ before the governor Arianus at Ansena. He was tortured, and his martyrdom was accompanied by miracles and the conversion of many who witnessed it. He was beheaded and received the crown of martyrdom, after a life of faithful confession under persecution.",
+      "summary": "Abe-Fam was born in Taha to pagan parents. He met St. Victor, came to the faith, and confessed Christ together with his sister Sarah. He was martyred in 305 A.D., and a church in his name stands in Abnub.",
       "hasHymn": false
     },
     {
@@ -7215,7 +7206,7 @@
       "hasHymn": false
     },
     {
-      "name": "Pope John XVI, the 107th Patriarch of Alexandria",
+      "name": "Pope John XVI, the 103rd Patriarch of Alexandria",
       "nameArabic": "",
       "summary": "Pope John XVI, also called Yoannis, was from a village called Tuh al-Khail in the district of el-Minya, and he was a monk in the Monastery of St. Anthony before becoming patriarch. He was enthroned in 1676 A.D. and shepherded the Church for about 42 years, a period marked by the building and restoration of churches and by care for the Coptic community. He departed in 1718 A.D. at an advanced age, after a long and faithful patriarchate.",
       "hasHymn": false
@@ -7259,9 +7250,9 @@
       ]
     },
     {
-      "name": "St. Euphemia",
+      "name": "St. Euphemia, the Widow",
       "nameArabic": "",
-      "summary": "Euphemia was a virgin martyr from Chalcedon who lived in the time of Diocletian and was arrested for confessing Christ. She was tortured in many ways, including being thrown to wild beasts, for refusing to worship idols. She remained steadfast in her faith and was finally martyred, receiving the crown of virginity and martyrdom.",
+      "summary": "Euphemia and her husband kept the monthly commemoration of the Archangel Michael by giving alms, and after her husband's death she continued it. Satan appeared to her disguised as the Archangel Michael to turn her away from this, but she was not deceived, and the Archangel Michael came to her aid.",
       "hasHymn": false
     },
     {
@@ -7298,7 +7289,7 @@
       ]
     },
     {
-      "name": "St. John, Bishop of Jerusalem",
+      "name": "St. John II, Bishop of Jerusalem",
       "nameArabic": "",
       "summary": "John was Bishop of Jerusalem, enthroned in 388 A.D., and he shepherded the Church of Jerusalem for about 29 years. He was known for his learning, his defence of the faith, and his care for the holy places and for the poor. He departed in 417 A.D. after a long and faithful episcopate, and his memory is honoured on this day.",
       "hasHymn": false
@@ -7937,7 +7928,7 @@
     {
       "name": "St. Pisentius, the Bishop of Qift",
       "nameArabic": "",
-      "summary": "Pisentius was born in Shamir, near Armant. He became a monk and was later ordained Bishop of Qift, where he shepherded his flock in asceticism and teaching. He departed in peace in 568 A.D. after a long life of service.",
+      "summary": "Pisentius was born in Shamir, near Armant, in 568 A.D. (284 of the martyrs). He became a monk and was ordained Bishop of Qift around 595 A.D., where he shepherded his flock in asceticism and teaching.",
       "hasHymn": false
     },
     {
@@ -8005,9 +7996,9 @@
   ],
   "11-17": [
     {
-      "name": "St. Euphemia",
+      "name": "St. Euphemia of Chalcedon",
       "nameArabic": "",
-      "summary": "Euphemia was from Chalcedon and was martyred in the year 22 of the martyrs (306 A.D.), in the reign of Diocletian. She refused to sacrifice to Apollo when her family was ordered to take part in a pagan festival, and she was accused before the governor Priscus after her mother reported her. She was tortured in many ways, including the wheel, fire and being thrown to wild beasts, but remained unharmed. At last she was beheaded, and a church was built over her body. She appears to be the same Euphemia commemorated on Paone 12.",
+      "summary": "Euphemia was from Chalcedon and was martyred in the year 22 of the martyrs (306 A.D.), in the reign of Diocletian. She refused to sacrifice to Apollo when her family was ordered to take part in a pagan festival, and she was accused before the governor Priscus after her mother reported her. She was tortured in many ways, including the wheel, fire and being thrown to wild beasts, but remained unharmed. At last she was beheaded, and a church was built over her body.",
       "hasHymn": false
     },
     {
