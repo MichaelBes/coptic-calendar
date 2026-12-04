@@ -1069,10 +1069,12 @@
   // 30 saint buttons: the saints people pick most (even ones found by searching), then the usual shortcuts to fill up.
   // Shortcuts you picked yourself always keep their button.
   const SLOTS = 30, groups = [];
+  let alsoShown = [];   // saints 3+ calendars picked: they get a button under "Show all" even outside the top 30
   function setButtons(top) {
     const list = [], add = (g) => { if (g && !list.some((x) => x.name === g.name)) list.push(g); };
     for (let k of top) { k = C.currentGroupName(k); if (list.length >= SLOTS) break; add(allGroups.find((g) => g.name === k) || (saintIdx.has(k) ? { name: k, ids: saintIdx.get(k), dyn: true } : null)); }
     for (const g of allGroups) { if (list.length >= SLOTS) break; add(g); }
+    for (let k of alsoShown) { k = C.currentGroupName(k); add(allGroups.find((g) => g.name === k) || (saintIdx.has(k) ? { name: k, ids: saintIdx.get(k), dyn: true } : null)); }
     for (const g of allGroups) if (state.groups.includes(g.name)) add(g);
     groups.length = 0; groups.push(...list);
   }
@@ -1480,7 +1482,8 @@
     try {
       const r = await fetch(API0 + "/api/popular");
       if (!r.ok) return;
-      const { picked } = await r.json();
+      const { picked, also } = await r.json();
+      if (Array.isArray(also)) alsoShown = also;
       if (picked && picked.length) { pickedByOthers = picked; renderGroups(); }   // most picked first
     } catch (e) { /* keep the usual order */ }
   })();
