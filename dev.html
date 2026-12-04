@@ -168,7 +168,9 @@
       const f = $("frame");
       f.onload = () => {
         try {
-          const fit = () => { f.style.height = f.contentDocument.documentElement.scrollHeight + "px"; };
+          // Height of the content itself (not the frame), so it also shrinks again after "Show less"
+          const fit = () => { const b = f.contentDocument.body, cs = getComputedStyle(b);
+            f.style.height = Math.ceil(b.getBoundingClientRect().height + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom)) + "px"; };
           fit(); new ResizeObserver(fit).observe(f.contentDocument.body);   // grows when "Show all" is opened
         } catch (e) { f.style.height = "85vh"; }
       };
