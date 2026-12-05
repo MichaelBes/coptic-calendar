@@ -1069,7 +1069,7 @@
   // 30 saint buttons: the saints people pick most (even ones found by searching), then the usual shortcuts to fill up.
   // Shortcuts you picked yourself always keep their button.
   const SLOTS = 30, groups = [];
-  let alsoShown = [];   // saints 3+ calendars picked: they get a button under "Show all" even outside the top 30
+  let alsoShown = [];   // 5 random saints (of those 3+ calendars picked, outside the top 30) get a button under "Show all"
   function setButtons(top) {
     const list = [], add = (g) => { if (g && !list.some((x) => x.name === g.name)) list.push(g); };
     for (let k of top) { k = C.currentGroupName(k); if (list.length >= SLOTS) break; add(allGroups.find((g) => g.name === k) || (saintIdx.has(k) ? { name: k, ids: saintIdx.get(k), dyn: true } : null)); }
@@ -1483,7 +1483,12 @@
       const r = await fetch(API0 + "/api/popular");
       if (!r.ok) return;
       const { picked, also } = await r.json();
-      if (Array.isArray(also)) alsoShown = also;
+      if (Array.isArray(also) && picked) {   // a different random 5 for each visit
+        const top = new Set(picked.slice(0, SLOTS).map(C.currentGroupName));
+        const pool = also.map(C.currentGroupName).filter((k) => !top.has(k));
+        for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+        alsoShown = pool.slice(0, 5);
+      }
       if (picked && picked.length) { pickedByOthers = picked; renderGroups(); }   // most picked first
     } catch (e) { /* keep the usual order */ }
   })();
