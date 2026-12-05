@@ -188,7 +188,7 @@
   const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   const SOURCES = { google: "Google search", instagram: "Instagram", direct: "Direct", calendar: "Link in a calendar event", app: "Home Screen app",
-    search: "Other search engines", facebook: "Facebook", whatsapp: "WhatsApp", x: "X (Twitter)", youtube: "YouTube", "": "Before tracking started" };
+    search: "Other search engines", facebook: "Facebook", whatsapp: "WhatsApp", x: "X (Twitter)", youtube: "YouTube", "": "Before tracking started", unknown: "Not recorded" };
   const srcName = (s) => SOURCES[s] !== undefined ? SOURCES[s] : s.startsWith("site:") ? s.slice(5) : s.charAt(0).toUpperCase() + s.slice(1);
   let regionNames; try { regionNames = new Intl.DisplayNames(["en"], { type: "region" }); } catch (e) {}
   const country = (c) => !c ? "Unknown" : (regionNames && regionNames.of(c)) || c;
@@ -263,7 +263,8 @@
     // Sources: visits and calendars side by side
     const bySrc = {};
     for (const [k, v] of Object.entries(tot.s)) (bySrc[k] ||= { v: 0, c: 0 }).v += v;
-    for (const s of subs) (bySrc[s[1]] ||= { v: 0, c: 0 }).c++;
+    // No source: made before visit counting began, or (after that) the visit wasn't recorded (e.g. your own devices)
+    for (const s of subs) (bySrc[s[1] || (firstTracked && dayOf(s[0]) >= firstTracked ? "unknown" : "")] ||= { v: 0, c: 0 }).c++;
     const rows = Object.entries(bySrc).sort((a, b) => b[1].v - a[1].v || b[1].c - a[1].c);
     const maxV = Math.max(1, ...rows.map((r) => r[1].v));
     $("src").innerHTML = rows.length ? `<table class="list"><tr><th>Source</th><th>Visits</th><th>Calendars</th></tr>` + rows.map(([k, o]) =>

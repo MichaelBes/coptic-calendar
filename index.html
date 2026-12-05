@@ -1632,9 +1632,8 @@
   renderAlerts();
 
   if (sub || new URLSearchParams(location.search).get("edit")) $("how").open = false;
-  // Visit counter for the private Developer page: where the visit came from (Google, Instagram, a link…) and roughly where.
-  // No cookies, nothing personal: one count per browser session; your own devices (signed in to Developer) are skipped.
-  (function countVisit() {
+  // Counts one visit per browser session for the private Developer page (shared by every page of the site)
+function cfcCountVisit(API) {
     try {
       if (!API || navigator.webdriver || sessionStorage.getItem("cfc-hit") || localStorage.getItem("cfc-dev")) return;
       const q = new URLSearchParams(location.search);
@@ -1663,7 +1662,9 @@
       if (tag) { ["src", "utm_source", "utm_medium", "utm_campaign", "ig"].forEach((k) => q.delete(k));
         history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }
     } catch (e) {}
-  })();
+}
+
+  cfcCountVisit(API);
 
   if (API) {
     const params = new URLSearchParams(location.search);

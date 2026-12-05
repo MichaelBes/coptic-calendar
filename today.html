@@ -57,10 +57,10 @@
 <div class="wrap">
   <a class="top" href="/"><img src="logo-app.svg" alt="" width="36" height="36">Coptic Feast Calendar</a>
   <h1>Today's Coptic Saints</h1>
-  <p class="lead" id="when">Thursday, December 3 · Hathor 24</p>
+  <p class="lead" id="when">Saturday, December 5 · Hathor 26</p>
   <div class="seg" id="nav"><button type="button" data-n="-1">‹ Yesterday</button><button type="button" data-n="0" aria-pressed="true">Today</button><button type="button" data-n="1">Tomorrow ›</button></div>
   <p class="m">The Coptic day begins at sunset, so this evening the Church already remembers tomorrow's saints.</p>
-  <div id="content"><article><h3>The Twenty-Four Presbyters</h3><p class="s">The Church commemorates the twenty-four incorporeal priests of the Truth who sit around God's throne. St. John the Revealer saw them in Revelation: around the throne were twenty-four thrones, with twenty-four elders in white robes and gold crowns, who fall down, cast their crowns before the throne, and worship Him who lives forever. Each has a harp and golden bowls full of incense, which are the prayers of the saints, and they sing a new song, You are worthy to take the scroll, and to open its seals. They were luminous priests from the spiritual heavenly orders who intercede for humanity and offer the saints' prayers as incense before God, and notes that the fathers of the Church arranged this feast to commemorate them.</p><button class="rm" type="button">Read more</button></article><article><h3>Bishop Narcees, and St. Thecla</h3><p class="s">In the year 59 of the martyrs (343 A.D.), the Holy Father St. Narcees was martyred. He was bishop of Seleucia in Mesopotamia, on the west bank of the Tigris River, during the reign of Sapor II, king of Persia. Along with him St. Thecla and about twenty others were martyred.</p><button class="rm" type="button">Read more</button></article><article><h3>St. Proclus, Patriarch of Constantinople</h3><p class="s">Proclus was born in Constantinople around 390 A.D., brought up in piety, and, because of his knowledge and intellect, was loved by the people and ordained a priest; Father Sisinius I, Patriarch of Constantinople, consecrated him a bishop, and he served the people with humility and devotion. When Sisinius departed, Emperor Theodosius intervened to appoint Nestorius as his successor; Proclus attended the Ecumenical Council of Ephesus in 431 A.D., which excommunicated Nestorius, and Maximian was then appointed patriarch but departed in 434 A.D. The people unanimously chose Proclus as Patriarch of Constantinople, and he received congratulatory epistles from Pope Cyril I, Pillar of Faith, and the other patriarchs. He took up his pastoral duties after the disturbances caused by Nestorius's excommunication, dealt with the situation with wisdom, humility, and meekness, guarded the Orthodox faith, sent pastoral epistles, urged adherence to St. Basil the Great and St. Gregory of Nazianzus, and praised St. Cyril's epistles as a complete document of the faith of the universal church. He also relocated the relics of St. John Chrysostom from his exile in Comana to the Church of the Apostles in Constantinople, and during violent earthquakes in surrounding countries he went himself among the afflicted, sharing their pain and adding asceticism, fasting, and prayer. After finishing his good endeavor, he departed in peace in the year 163 of the martyrs (447 A.D.).</p><button class="rm" type="button">Read more</button></article></div>
+  <div id="content"><article><h3>Sts. Valerian and Tiburtius, his Brother</h3><p class="s">On this day, St. Valerian and St. Tiburtius his brother were martyred. They were natives of Rome and sons of pagan parents. Valerian was betrothed to the Christian Cecilia, who converted him to the faith, and he converted his brother Tiburtius. They devoted themselves to burying the bodies of the martyrs, were betrayed to the prefect Turcius, and were beheaded. The prefect saw angels, believed in Christ, and was beheaded on the fourth day along with Cecilia.</p><button class="rm" type="button">Read more</button></article><article><h3>St. Gregory of Nyssa, brother of St. Basil the Great</h3><p class="s">St. Gregory of Nyssa, the younger brother of St. Basil the Great, was born in Cappadocia in 330 A.D. His sister was Macrina and his brother Peter of Sebaste; his mother was Emmelia. He studied rhetoric, married and then lived a celibate life, was ordained reader and then priest, and was consecrated Bishop of Nyssa by his brother Basil in 370. He was exiled under Valens and returned to his see in 378 under Theodosius. He was present at the Council of Constantinople in 381 A.D., and he departed in peace in 112 A.M. (396 A.D.).</p><button class="rm" type="button">Read more</button></article></div>
   <a class="cta" href="/">Add these to your phone's calendar<small>Pick saints, feasts and fasts for Apple or Google Calendar. Free.</small></a>
   <footer>Dates are computed, so please check them against your church's calendar.<br><a href="/">Home</a> · <a href="/feasts">Feast &amp; fast dates</a> · <a href="/today">Today's saints</a></footer>
 </div>
@@ -741,6 +741,42 @@
   if (typeof module !== "undefined") module.exports = root.CFCPages;
 })(typeof globalThis !== "undefined" ? globalThis : this);
 
+</script>
+<script src="config.js"></script>
+<script>
+// Counts one visit per browser session for the private Developer page (shared by every page of the site)
+function cfcCountVisit(API) {
+    try {
+      if (!API || navigator.webdriver || sessionStorage.getItem("cfc-hit") || localStorage.getItem("cfc-dev")) return;
+      const q = new URLSearchParams(location.search);
+      const tag = (q.get("src") || q.get("utm_source") || (q.has("ig") ? "instagram" : "")).toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 20);
+      const alias = { ig: "instagram", insta: "instagram", fb: "facebook", wa: "whatsapp", yt: "youtube" };
+      let s = alias[tag] || tag;
+      if (!s && (matchMedia("(display-mode: standalone)").matches || navigator.standalone)) s = "app";
+      if (!s) {
+        let host = ""; try { host = new URL(document.referrer).hostname.replace(/^www\./, ""); } catch (e) {}
+        if (host === location.hostname.replace(/^www\./, "")) return; // moving around inside the site
+        s = !host ? (q.has("edit") ? "calendar" : "direct")
+          : /(^|\.)google\./.test(host) ? "google"
+          : /(bing|duckduckgo|yahoo|ecosia|brave|yandex|baidu)\./.test(host) ? "search"
+          : /instagram\./.test(host) ? "instagram"
+          : /(facebook|fb|messenger)\./.test(host) ? "facebook"
+          : /whatsapp/.test(host) ? "whatsapp"
+          : /(^t\.co$|twitter\.|^x\.com$)/.test(host) ? "x"
+          : /youtube\.|youtu\.be/.test(host) ? "youtube"
+          : "site:" + host.slice(0, 40);
+      }
+      sessionStorage.setItem("cfc-hit", "1");
+      const isNew = !localStorage.getItem("cfc-seen");
+      if (isNew) localStorage.setItem("cfc-seen", "1");
+      if (!localStorage.getItem("cfc-src") && s !== "app") localStorage.setItem("cfc-src", s); // first source, credited if they add a calendar
+      fetch(API + "/api/hit", { method: "POST", body: JSON.stringify({ s, n: isNew ? 1 : 0 }), keepalive: true }).catch(() => {});
+      if (tag) { ["src", "utm_source", "utm_medium", "utm_campaign", "ig"].forEach((k) => q.delete(k));
+        history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }
+    } catch (e) {}
+}
+
+cfcCountVisit(((window.CFC_CONFIG && window.CFC_CONFIG.api) || "").replace(/\/+$/, ""));
 </script>
 <script>
 (function () {
