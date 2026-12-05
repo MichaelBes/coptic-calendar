@@ -256,9 +256,23 @@
     const per = unit === "day" ? "per day" : unit === "week" ? "per week" : "per month";
     $("vTitle").textContent = "Visits " + per;
     $("cTitle").textContent = "Calendars added " + per;
-    $("cardV").hidden = $("cardC").hidden = from === to;   // one day: the numbers above say it all
+    if (from === to) {   // one day: per hour (Central time)
+      const hourOf = (ms) => +new Intl.DateTimeFormat("en-US", { timeZone: TZ(), hour: "numeric", hourCycle: "h23" }).format(new Date(ms));
+      const hName = (h) => (h % 12 || 12) + (h < 12 ? " am" : " pm");
+      const vh = (data.days[from] && data.days[from].h) || {}, ch = Array(24).fill(0);
+      for (const s of subs) ch[hourOf(s[0])]++;
+      const hrs = [...Array(24).keys()];
+      $("vTitle").textContent = "Visits per hour"; $("cTitle").textContent = "Calendars added per hour";
+      chart($("chV"), hrs.map((h) => ({ x: hName(h) + "–" + hName((h + 1) % 24), y: vh[h] || 0, short: hName(h) })), "var(--accent)", "visit", "hour");
+      chart($("chC"), hrs.map((h) => ({ x: hName(h) + "–" + hName((h + 1) % 24), y: ch[h], short: hName(h) })), "var(--gold)", "calendar", "hour");
+      return renderRest(tot, subs);
+    }
     chart($("chV"), buckets.map((b) => ({ x: label(b), y: b.v, start: b.start })), "var(--accent)", "visit", unit);
     chart($("chC"), buckets.map((b) => ({ x: label(b), y: b.c, start: b.start })), "var(--gold)", "calendar", unit);
+    renderRest(tot, subs);
+  }
+  function renderRest(tot, subs) {
+    const firstTracked = Object.keys(data.days).sort()[0];
 
     // Sources: visits and calendars side by side
     const bySrc = {};
@@ -328,7 +342,7 @@
     svg.addEventListener("pointermove", show); svg.addEventListener("pointerdown", show);
     svg.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") { tip.hidden = true; hl.setAttribute("visibility", "hidden"); } });
   }
-  const shortX = (p, unit) => unit === "month" ? nice(p.start, { month: "short", year: "2-digit" }) : nice(p.start);
+  const shortX = (p, unit) => p.short ? p.short : unit === "month" ? nice(p.start, { month: "short", year: "2-digit" }) : nice(p.start);
 
   // ---------- controls ----------
   $("login").addEventListener("submit", (e) => { e.preventDefault(); open($("pw").value.trim()); });
