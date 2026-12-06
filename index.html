@@ -73,6 +73,7 @@
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 14px; cursor: pointer; }
   .chip small { color: var(--muted); margin-left: 4px; }
+  .chip .tday { color: var(--gold); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; margin-left: 6px; }
   .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
   .chip[aria-pressed="true"] small { color: rgba(255,255,255,.75); }
   .search { width: 100%; margin: 16px 0 6px; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; }
@@ -1070,12 +1071,24 @@
   // Shortcuts you picked yourself always keep their button.
   const SLOTS = 30, groups = [];
   let alsoShown = [];   // 5 random saints (of those 3+ calendars picked, outside the top 30) get a button under "Show all"
+  // Saints commemorated today (Church feasts and events left out); each gets a button with a small "today" label
+  let todayList = null;
+  function todaysSaints() {
+    if (!todayList) {
+      const c = C.dateToCoptic(todayUTC), names = [];
+      for (const s of saints) if (s.cm === c.cm && s.cd === c.cd) { const k = keyOf.get(s.id); if (k && !names.includes(k)) names.push(k); }
+      todayList = names.map((k) => allGroups.find((g) => g.name === k) || { name: k, ids: saintIdx.get(k), dyn: true });
+      todayList.forEach((g) => { g.today = true; });
+    }
+    return todayList;
+  }
   function setButtons(top) {
     const list = [], add = (g) => { if (g && !list.some((x) => x.name === g.name)) list.push(g); };
     for (let k of top) { k = C.currentGroupName(k); if (list.length >= SLOTS) break; add(allGroups.find((g) => g.name === k) || (saintIdx.has(k) ? { name: k, ids: saintIdx.get(k), dyn: true } : null)); }
     for (const g of allGroups) { if (list.length >= SLOTS) break; add(g); }
     for (let k of alsoShown) { k = C.currentGroupName(k); add(allGroups.find((g) => g.name === k) || (saintIdx.has(k) ? { name: k, ids: saintIdx.get(k), dyn: true } : null)); }
     for (const g of allGroups) if (state.groups.includes(g.name)) add(g);
+    for (const g of todaysSaints()) add(g);   // today's saints always get a button, on top of the cap
     groups.length = 0; groups.push(...list);
   }
   setButtons([]);
@@ -1105,10 +1118,12 @@
     setButtons(pickedByOthers);
     const all = groups.map((g, i) => ({ g, i }));
     // Your own picks first, then the most picked saints in order: the first 10 of those, or all of them
-    const mine = all.filter((x) => isOn(x.g)), rest = all.filter((x) => !isOn(x.g));
-    const shown = [...mine, ...rest.slice(0, limit)];
+    // then today's saints, then the most picked saints in order (10 of them, or all)
+    const mine = all.filter((x) => isOn(x.g)), today = all.filter((x) => !isOn(x.g) && x.g.today);
+    const rest = all.filter((x) => !isOn(x.g) && !x.g.today);
+    const shown = [...mine, ...today, ...rest.slice(0, limit)];
     $("groups").innerHTML = shown.map(({ g, i }) =>
-      `<button class="chip" data-g="${i}" aria-pressed="${isOn(g)}">${g.name}<small>${g.ids.length}</small></button>`).join("");
+      `<button class="chip" data-g="${i}" aria-pressed="${isOn(g)}">${g.name}${g.today ? '<span class="tday">today</span>' : ""}<small>${g.ids.length}</small></button>`).join("");
     const hidden = groups.length - shown.length;
     $("moreSaints").hidden = hidden === 0 && limit <= STEP;
     $("moreSaints").textContent = hidden ? `Show all saints (${hidden} more)` : "Show fewer saints";
