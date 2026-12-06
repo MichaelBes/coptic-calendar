@@ -28,15 +28,15 @@
   .story .main { top: 420px; }
   .name { font: 700 84px/1.02 "Cormorant Garamond", Georgia, serif; margin: 0 0 30px; letter-spacing: -.3px; }
   .text { font: 400 34px/1.5 Inter; color: #4a3b33; margin: 0; }
-  .also { margin-top: 44px; padding-top: 30px; border-top: 2px solid #e1d3c2; }
-  .also b { font: 600 25px Inter; letter-spacing: .12em; text-transform: uppercase; color: #7a6a5f; display: block; margin-bottom: 12px; }
-  .also div { font: 500 30px/1.45 Inter; color: #2a1f1a; }
+  .also { margin-top: 28px; padding-top: 20px; border-top: 2px solid #e1d3c2; }
+  .also b { font: 600 20px Inter; letter-spacing: .12em; text-transform: uppercase; color: #7a6a5f; display: block; margin-bottom: 10px; }
+  .also div { font: 500 24px/1.4 Inter; color: #2a1f1a; }
   .foot { position: absolute; left: 0; right: 0; bottom: 64px; text-align: center; font: 600 30px Inter; color: #7b1e2b; }
   .story .foot { bottom: 150px; }
   .foot small { display: block; font: 500 24px Inter; color: #7a6a5f; margin-top: 6px; }
   .story .top { top: 150px; } .story .top img { width: 120px; height: 120px; } .story .kick { font-size: 32px; } .story .when { font-size: 32px; }
   .story .name { font-size: 104px; margin-bottom: 40px; } .story .text { font-size: 42px; line-height: 1.5; }
-  .story .also b { font-size: 29px; } .story .also div { font-size: 36px; } .story .foot { font-size: 36px; } .story .foot small { font-size: 28px; }
+  .story .also { margin-top: 36px; padding-top: 24px; } .story .also b { font-size: 24px; } .story .also div { font-size: 28px; } .story .foot { font-size: 36px; } .story .foot small { font-size: 28px; }
   .accent { position: absolute; left: 0; top: 0; bottom: 0; width: 18px; background: #7b1e2b; }
 </style>
 </head>
@@ -44,6 +44,7 @@
 <div class="bar">
   <input type="date" id="date" aria-label="Date">
   <select id="fmt" aria-label="Format"><option value="post">Post (1080×1350)</option><option value="story">Story (1080×1920)</option></select>
+  <select id="saint" aria-label="Saint"></select>
   <button id="dl" type="button">Download image</button>
   <button id="cap" class="alt" type="button">Copy caption</button>
   <div class="msg" id="msg">Pick a date, then download the image and copy the caption.</div>
@@ -584,13 +585,14 @@
 
   // Short excerpt: whole sentences, about 2–3 of them
   function excerpt(t, max) {
-    const parts = t.match(/[^.!?]+[.!?]+(\s|$)/g) || [t];
+    const parts = t.match(/[^.!?]+[.!?]+/g) || [t];
     let out = "";
     for (const p of parts) { if ((out + p).length > max && out) break; out += p; }
     if (out.length > max + 80) out = out.slice(0, max).replace(/\s+\S*$/, "") + "…";
     return out.trim();
   }
   let current = null;
+  let pickedId = null;
   function render() {
     const day = new Date($("date").value + "T00:00:00Z");
     const c = C.dateToCoptic(day);
@@ -598,15 +600,41 @@
     const story = $("fmt").value === "story";
     $("post").classList.toggle("story", story);
     $("when").textContent = C.copticLabel(c.cm, c.cd) + " · " + day.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
-    const main = list[0];
+    // Saint picker: choose which commemoration of the day is the headline (default: the first).
+    const sel = $("saint");
+    sel.innerHTML = list.map((s) => `<option value="${s.id}">${s.name.replace(/[<>&]/g, "")}</option>`).join("");
+    let idx = list.findIndex((s) => s.id === pickedId);
+    if (idx < 0) { idx = 0; pickedId = list.length ? list[0].id : null; }
+    sel.value = pickedId || "";
+    const main = list[idx];
     $("name").textContent = main ? main.name : "No commemoration listed";
-    const max = story ? 620 : (list.length > 2 ? 360 : 440);
+    const max = 2000; // show as much of the saint's story as fits; fitContent() trims if it would hit the footer
     $("text").textContent = main ? excerpt(main.summary, max) : "";
-    const others = list.slice(1, story ? 5 : 3);
+    const others = list.filter((_, i) => i !== idx).slice(0, story ? 4 : 2);
     $("also").innerHTML = others.length ? "<b>Also remembered today</b>" + others.map((s) => `<div>${s.name.replace(/[<>&]/g, "")}</div>`).join("") : "";
     $("also").style.display = others.length ? "" : "none";
-    current = { day, c, list, main };
+    current = { day, c, list, main, max };
+    fitContent();
     fit();
+  }
+  // The featured saint's story comes first: trim it until the post clears the footer.
+  // If the "Also remembered" block is what pushes it past the footer, drop that block
+  // from the picture instead (the caption still names everyone the day commemorates).
+  function fitContent() {
+    if (!current || !current.main) return;
+    const post = $("post"), mainEl = document.querySelector(".main");
+    const story = $("fmt").value === "story";
+    const footTop = post.offsetHeight - (story ? 150 : 64) - 70;
+    const alsoEl = $("also");
+    if (alsoEl.style.display !== "none" && mainEl.offsetTop + mainEl.offsetHeight > footTop) {
+      alsoEl.style.display = "none";
+    }
+    let max = current.max, guard = 0;
+    while (mainEl.offsetTop + mainEl.offsetHeight > footTop && max > 120 && guard++ < 40) {
+      max = Math.max(120, max - 60);
+      $("text").textContent = excerpt(current.main.summary, max);
+    }
+    current.max = max;
   }
   function fit() {
     const w = Math.min(window.innerWidth - 32, 540), s = w / 1080;
@@ -624,7 +652,7 @@
       `Read more and add your saints' feast days to your calendar: link in bio.\n\n` +
       `#CopticOrthodox #Synaxarium #CopticSaints #OrthodoxChristian #SaintOfTheDay #CopticChurch`;
   }
-  $("date").onchange = render; $("fmt").onchange = render; window.onresize = fit;
+  $("date").onchange = render; $("fmt").onchange = render; $("saint").onchange = () => { pickedId = $("saint").value; render(); }; window.onresize = fit;
   $("cap").onclick = async () => { try { await navigator.clipboard.writeText(caption()); $("msg").textContent = "Caption copied."; } catch (e) { $("msg").textContent = "Couldn't copy. Select it from the box below."; } };
   $("dl").onclick = async () => {
     $("msg").textContent = "Making the image…";
