@@ -1585,8 +1585,8 @@
     return { reg, s: await reg.pushManager.getSubscription() };
   }
   async function sendSchedule(s) {
-    const r = await api("POST", `/api/push?id=${sub.id}&key=${encodeURIComponent(sub.key)}`, { subscription: s.toJSON(), schedule: alertSchedule() });
-    setAlFlag(true);
+    const r = await api("POST", `/api/push?id=${sub.id}&key=${encodeURIComponent(sub.key)}`, { subscription: s.toJSON(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, schedule: alertSchedule() });
+    setAlFlag(true); try { localStorage.setItem("cfc-push-v", "2"); } catch (e) {}
     return r;
   }
   async function refreshAlerts() {
@@ -1685,7 +1685,8 @@ function cfcCountVisit(API) {
     const params = new URLSearchParams(location.search);
     if (params.get("alerts")) { $("moreOpts").open = true; setTimeout(() => $("alertsBox").scrollIntoView({ behavior: "smooth", block: "center" }), 600); }
     const lastAl = alOnFlag() ? +localStorage.getItem("cfc-push") : 0;
-    if (lastAl && Date.now() - lastAl > 20 * 3600e3) setTimeout(refreshAlerts, 2500);
+    let alV = ""; try { alV = localStorage.getItem("cfc-push-v") || ""; } catch (e) {}
+    if (lastAl && (Date.now() - lastAl > 20 * 3600e3 || alV !== "2")) setTimeout(refreshAlerts, 2500);   // v2: the server builds alerts itself
     const edit = new URLSearchParams(location.search).get("edit");
     if (edit && /^[a-z0-9]+\.[a-z0-9]+$/.test(edit)) {
       history.replaceState(null, "", location.pathname);
