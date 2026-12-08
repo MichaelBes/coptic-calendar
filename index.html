@@ -163,6 +163,8 @@
   .btn.google { background: var(--accent); color: #fff; }
   .btn:disabled { opacity: .4; cursor: not-allowed; }
   .btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--ink); font-weight: 500; grid-column: 1 / -1; }
+  .sharerow { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: 13.5px; color: var(--muted); }
+  .sharerow span { flex: 1; }
   .note { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--gold-soft); font-size: 13.5px; }
   .note ol { margin: 6px 0 0; padding-left: 20px; }
   .preview h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 18px 0 4px; font-weight: 600; }
@@ -278,6 +280,10 @@
         <p style="margin:4px 0 8px">Your edit link opens your calendar here on any device. Every event in your calendar also has a <b>Change your saints</b> link, so you don't need to save it. Keep it private.</p>
         <div class="linkrow"><input readonly id="editLink" aria-label="Your edit link"><button class="btn" id="copyEdit" type="button">Copy</button></div>
         <div style="margin-top:12px"><button class="linkbtn danger" id="del" type="button">Delete my calendar</button></div>
+      </div>
+      <div class="sharerow" id="shareBox" hidden>
+        <span>Enjoying the calendar? Share it with family and friends.</span>
+        <button class="btn" id="shareSite" type="button">Share</button>
       </div>
     </div>
 
@@ -1370,7 +1376,7 @@
     $("alertTip").hidden = !state.eve;
     $("gEve").hidden = !state.eve;
     $("subExtras").hidden = !has;
-    $("mine").hidden = !has;
+    $("mine").hidden = !has; $("shareBox").hidden = !has;
     if (has) {
       $("gFeed").value = feedUrl("google");
       $("editLink").value = location.origin + location.pathname + "?edit=" + sub.id + "." + sub.key;
@@ -1429,6 +1435,12 @@
     renderGroups(); renderList(); update();
   }
   $("subscribe").onclick = () => saveSub(false);
+  // Share the site itself (never someone's own calendar link): the phone's share sheet, or copy the link
+  $("shareSite").onclick = async () => {
+    const data = { title: "Coptic Feast Calendar", text: "Coptic feasts, fasts and saints in your phone's calendar", url: "https://copticcalendar.com/" };
+    try { if (navigator.share) { await navigator.share(data); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+    try { await navigator.clipboard.writeText(data.url); toast("Link copied: copticcalendar.com"); } catch (e) { toast("copticcalendar.com"); }
+  };
   $("copyEdit").onclick = async () => { try { await navigator.clipboard.writeText($("editLink").value); toast("Edit link copied"); } catch (e) { $("editLink").select(); } };
   $("copyFeed").onclick = async () => { try { await navigator.clipboard.writeText($("gFeed").value); toast("Calendar link copied"); } catch (e) { $("gFeed").select(); } };
   let delArmed = 0;
