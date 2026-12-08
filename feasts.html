@@ -752,7 +752,9 @@ function cfcCountVisit(API) {
     try {
       if (!API || navigator.webdriver || sessionStorage.getItem("cfc-hit") || localStorage.getItem("cfc-dev")) return;
       const q = new URLSearchParams(location.search);
-      const tag = (q.get("src") || q.get("utm_source") || (q.has("ig") ? "instagram" : "")).toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 20);
+      // Instagram's own bio-link tags (utm_content=link_in_bio) count as Instagram; other Meta links (fbclid) as Facebook
+      const tag = (q.get("src") || q.get("utm_source") || (q.has("ig") || q.get("utm_content") === "link_in_bio" ? "instagram" : q.has("fbclid") ? "facebook" : ""))
+        .toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 20);
       const alias = { ig: "instagram", insta: "instagram", fb: "facebook", wa: "whatsapp", yt: "youtube" };
       let s = alias[tag] || tag;
       if (!s && (matchMedia("(display-mode: standalone)").matches || navigator.standalone)) s = "app";
@@ -774,7 +776,7 @@ function cfcCountVisit(API) {
       if (isNew) localStorage.setItem("cfc-seen", "1");
       if (!localStorage.getItem("cfc-src") && s !== "app") localStorage.setItem("cfc-src", s); // first source, credited if they add a calendar
       fetch(API + "/api/hit", { method: "POST", body: JSON.stringify({ s, n: isNew ? 1 : 0 }), keepalive: true }).catch(() => {});
-      if (tag) { ["src", "utm_source", "utm_medium", "utm_campaign", "ig"].forEach((k) => q.delete(k));
+      if (tag) { ["src", "utm_source", "utm_medium", "utm_campaign", "utm_content", "fbclid", "ig"].forEach((k) => q.delete(k));
         history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }
     } catch (e) {}
 }
