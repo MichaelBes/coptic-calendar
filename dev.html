@@ -71,12 +71,12 @@
   .seg .glide { position: absolute; top: 3px; bottom: 3px; left: 0; width: 0; border-radius: 8px; background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.12); pointer-events: none; }
   .seg.has-glide button { position: relative; z-index: 1; }
   .seg.has-glide button[aria-pressed="true"] { background: transparent; box-shadow: none; }
-  .odw { display: inline-flex; vertical-align: baseline; font-variant-numeric: tabular-nums; }
-  .odc { display: block; height: 1.15em; line-height: 1.15em; overflow: hidden; }
+  .odg { display: inline-block; visibility: hidden; }
+  .odw { position: absolute; display: flex; font-variant-numeric: tabular-nums; pointer-events: none; }
+  .odg, .odw, .odw span { color: inherit !important; font-size: inherit !important; font-weight: inherit !important; letter-spacing: inherit !important; }  /* digits look exactly like the final number while they roll */
+  .odc { display: block; overflow: hidden; }
   .odcol { display: block; transition: transform .9s cubic-bezier(.25,.1,.25,1); }
-  .odcol > span { display: block; height: 1.15em; }
-  .odw, .odw span { color: inherit !important; font-size: inherit !important; font-weight: inherit !important; letter-spacing: inherit !important; }  /* digits look exactly like the final number while they roll */
-  .odsr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .odcol > span { display: block; }
   @media (prefers-reduced-motion: no-preference) {
     .seg .glide { transition: left .45s cubic-bezier(.4,0,.2,1), width .45s cubic-bezier(.4,0,.2,1); }
     .list .meter i { animation: cfcGrow .8s cubic-bezier(.4,0,.2,1) both; transform-origin: left; }
@@ -395,20 +395,24 @@
   // Rolling numbers: each digit rolls from its old value to the new one; commas stay put
   function odo(el, text, prev) {
     if (calm() || prev == null || prev === text || !/^[\d,]+$/.test(text) || !/^[\d,]+$/.test(prev)) { el.dataset.odoTo = text; el._w = text; el.textContent = text; return; }
-    const H = 1.15, p = prev.replace(/,/g, "").padStart(text.replace(/,/g, "").length, " ").split("");
+    // An invisible copy of the final number holds the exact space, so nothing around it moves;
+    // the rolling digits sit on top of it at the same size and line height.
+    if (getComputedStyle(el).position === "static") el.style.position = "relative";
+    el.innerHTML = `<span class="odg">${text}</span>`;
+    const g = el.firstChild, H = g.offsetHeight, top = g.offsetTop, left = g.offsetLeft;
+    const p = prev.replace(/,/g, "").padStart(text.replace(/,/g, "").length, " ").split("");
     let k = 0;
     const cells = [...text].map((ch) => {
-      if (ch === ",") return '<span class="odc">,</span>';
+      if (ch === ",") return `<span class="odc" style="height:${H}px;line-height:${H}px">,</span>`;
       const was = p[k++] || " ", from = was === " " ? 0 : +was + 1;      // row 0 is blank, rows 1-10 are 0-9
-      return `<span class="odc"><span class="odcol" style="transform:translateY(${-from * H}em)"><span>&nbsp;</span>${[0,1,2,3,4,5,6,7,8,9].map((d) => `<span>${d}</span>`).join("")}</span></span>`;
+      return `<span class="odc" style="height:${H}px;line-height:${H}px"><span class="odcol" style="transform:translateY(${-from * H}px)"><span>&nbsp;</span>${[0,1,2,3,4,5,6,7,8,9].map((d) => `<span style="height:${H}px">${d}</span>`).join("")}</span></span>`;
     });
-    el._w = el.textContent = "";
-    el.innerHTML = `<span class="odw" aria-hidden="true">${cells.join("")}</span><span class="odsr">${text}</span>`;
+    el.insertAdjacentHTML("beforeend", `<span class="odw" aria-hidden="true" style="top:${top}px;left:${left}px">${cells.join("")}</span>`);
     el._w = el.textContent;
     const digits = text.replace(/,/g, "");
     el.dataset.odoTo = text;
-    after(() => el.querySelectorAll(".odcol").forEach((c, j) => { c.style.transitionDelay = j * 50 + "ms"; c.style.transform = `translateY(${-(+digits[j] + 1) * H}em)`; }));
-    setTimeout(() => { if (el.dataset.odoTo === text && el.querySelector(".odw")) { el._w = text; el.textContent = text; } }, 950 + digits.length * 50);   // back to plain text once it lands
+    after(() => el.querySelectorAll(".odcol").forEach((c, j) => { c.style.transitionDelay = j * 50 + "ms"; c.style.transform = `translateY(${-(+digits[j] + 1) * H}px)`; }));
+    setTimeout(() => { if (el.dataset.odoTo === text && el.querySelector(".odw")) { el._w = text; el.textContent = text; el.style.position = ""; } }, 950 + digits.length * 50);   // back to plain text once it lands
   }
 
   // Tile numbers roll to their new value when the range changes
