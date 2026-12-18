@@ -182,6 +182,28 @@
   .toast.on { opacity: 1; }
   footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 22px; }
   footer .ig { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 4px; font-size: 13px; }
+  /* Motion: small, quiet feedback. Everything below is off when the phone's Reduce Motion is on. */
+  #barText b { font-variant-numeric: tabular-nums; }
+  .chip[aria-pressed="true"]::before { content: ""; display: inline-block; width: 9px; height: 5px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-3px) rotate(-45deg); margin: 0 8px 0 1px; }
+  #del.holding { text-decoration: none; background: linear-gradient(90deg, rgba(179,38,30,.16) var(--p, 0%), transparent var(--p, 0%)); border-radius: 6px; padding: 4px 8px; margin: -4px -8px; }
+  .odw { display: inline-flex; vertical-align: baseline; font-variant-numeric: tabular-nums; }
+  .odc { display: block; height: 1.2em; line-height: 1.2em; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); }
+  .odcol { display: block; transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+  .odcol > span { display: block; height: 1.2em; }
+  .odsr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (prefers-reduced-motion: no-preference) {
+    .chip { transition: background-color .2s, border-color .2s, color .2s; }
+    .chip.pop { animation: cfcPop .32s cubic-bezier(.3,1.6,.5,1); }
+    .chip.drew::before { animation: cfcDraw .3s ease-out .05s both; }
+    .chip.enter { animation: cfcIn .32s ease-out both; animation-delay: var(--d, 0ms); }
+    .subrows.opening, details[open] > :not(summary) { animation: cfcOpen .3s ease-out; }
+    .toast { transform: translate(-50%, 14px) scale(.96); transition: opacity .2s, transform .38s cubic-bezier(.2,1.4,.4,1); }
+    .toast.on { transform: translate(-50%, 0) scale(1); }
+  }
+  @keyframes cfcPop { 0% { scale: 1; } 40% { scale: .93; } 100% { scale: 1; } }
+  @keyframes cfcDraw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes cfcIn { from { opacity: 0; transform: translateY(6px) scale(.96); } to { opacity: 1; transform: none; } }
+  @keyframes cfcOpen { from { opacity: 0; transform: translateY(-6px); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: none; clip-path: inset(0 0 0 0); } }
 </style>
 </head>
 <body>
@@ -219,7 +241,7 @@
       <p><b>Change your saints anytime:</b> open any Coptic event in your calendar and tap its link (on iPhone, the link with <b>Open</b> under Location). Change your picks, tap <b>Save</b>, and your calendar updates within a few hours. There's no need to add it again.</p>
       <p><b>Evening reminders:</b> the Coptic day begins at sunset, so you can get a reminder the night before. On iPhone, turn <b>Remove Alerts</b> off when you subscribe.</p>
       <p><b>Google Calendar:</b> adding it works best from a computer. Google's phone app can't add calendars by link.</p>
-      <p><b>Remove it:</b> open your calendar here and tap <b>Delete my calendar</b> in step 3, then unsubscribe in your calendar app.</p>
+      <p><b>Remove it:</b> open your calendar here and press and hold <b>Delete my calendar</b> in step 3, then unsubscribe in your calendar app.</p>
     </details>
   </section>
 
@@ -372,7 +394,7 @@
       <details class="q"><summary>Is it free?</summary>
         <p>Yes. It's free, with no account or sign-up.</p></details>
       <details class="q"><summary>How do I change or remove my saints later?</summary>
-        <p>Open any Coptic event in your calendar and tap its link. Your picks open here, where you can change them and tap Save changes, or tap Delete my calendar in step 3.</p></details>
+        <p>Open any Coptic event in your calendar and tap its link. Your picks open here, where you can change them and tap Save changes, or press and hold Delete my calendar in step 3.</p></details>
       <details class="q"><summary>Found a mistake or have a suggestion?</summary>
         <p>Please let us know! If a date looks wrong, a saint is missing, or you have an idea, email <a class="email-link" href="#">contact at copticcalendar dot com</a>. We read every message.</p></details>
     </details>
@@ -1710,5 +1732,96 @@ function cfcCountVisit(API) {
   }
 })();
 </script>
+<script>
+/* Motion: checkmark + pulse on saint buttons, smooth reordering, rolling event count, smooth "Show days",
+   and press-and-hold to delete. Respects Reduce Motion. Works alongside the main script without changing it. */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const nameOf = (c) => (c.firstChild && c.firstChild.textContent) || "";
+  const after = (fn) => requestAnimationFrame(() => requestAnimationFrame(fn));
+
+  // Saint buttons: remember where each one was, then glide them to their new places, pulse the tapped one
+  const G = $("groups");
+  if (G) {
+    let before = null;
+    const snap = () => { before = new Map(); for (const c of G.children) before.set(nameOf(c), c.getBoundingClientRect()); };
+    G.addEventListener("click", (e) => {
+      const chip = e.target.closest(".chip"); if (!chip) return;
+      const name = nameOf(chip); snap();
+      after(() => {
+        const c = [...G.children].find((x) => nameOf(x) === name); if (!c) return;
+        c.classList.remove("pop", "drew"); void c.offsetWidth;
+        c.classList.add("pop"); if (c.getAttribute("aria-pressed") === "true") c.classList.add("drew");
+        if (!calm()) for (const x of G.children) {
+          const a = before.get(nameOf(x)), b = x.getBoundingClientRect();
+          if (a && (a.left !== b.left || a.top !== b.top)) x.animate([{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px)` }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(.2,.8,.2,1)" });
+        }
+      });
+    }, true);
+    const more = $("moreSaints");
+    if (more) more.addEventListener("click", () => {
+      const had = new Set([...G.children].map(nameOf));
+      after(() => { let i = 0; for (const c of G.children) if (!had.has(nameOf(c))) { c.style.setProperty("--d", Math.min(i++, 20) * 18 + "ms"); c.classList.add("enter"); } });
+    }, true);
+  }
+
+  // "Show days": the list that just opened slides open
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-toggle]"); if (!b) return;
+    const key = b.dataset.toggle;
+    after(() => { for (const x of document.querySelectorAll("[data-toggle]")) if (x.dataset.toggle === key) { const s = x.closest(".seriesbox"); const sub = s && s.querySelector(".subrows"); if (sub) sub.classList.add("opening"); } });
+  }, true);
+
+  // Rolling numbers: each digit rolls from its old value to the new one; commas stay put
+  function odo(el, text, prev) {
+    if (calm() || prev == null || prev === text || !/^[\d,]+$/.test(text) || !/^[\d,]+$/.test(prev)) { el._w = text; el.textContent = text; return; }
+    const H = 1.2, p = prev.replace(/,/g, "").padStart(text.replace(/,/g, "").length, " ").split("");
+    let k = 0;
+    const cells = [...text].map((ch) => {
+      if (ch === ",") return '<span class="odc">,</span>';
+      const was = p[k++] || " ", from = was === " " ? 0 : +was + 1;      // row 0 is blank, rows 1-10 are 0-9
+      return `<span class="odc"><span class="odcol" style="transform:translateY(${-from * H}em)"><span>&nbsp;</span>${[0,1,2,3,4,5,6,7,8,9].map((d) => `<span>${d}</span>`).join("")}</span></span>`;
+    });
+    el._w = el.textContent = "";
+    el.innerHTML = `<span class="odw" aria-hidden="true">${cells.join("")}</span><span class="odsr">${text}</span>`;
+    el._w = el.textContent;
+    const digits = text.replace(/,/g, "");
+    after(() => el.querySelectorAll(".odcol").forEach((c, j) => { c.style.transitionDelay = j * 40 + "ms"; c.style.transform = `translateY(${-(+digits[j] + 1) * H}em)`; }));
+  }
+
+  const bar = $("barText");
+  if (bar) {
+    let last = null, mine = "";
+    new MutationObserver(() => {
+      const b = bar.querySelector("b"); if (!b || b === mine) return;
+      const t = b.textContent;
+      if (/^[\d,]+$/.test(t)) { mine = b; odo(b, t, last); last = t; } else last = null;
+    }).observe(bar, { childList: true, subtree: true, characterData: true });
+  }
+
+  // Delete: press and hold (about a second) instead of tapping twice. Keyboard keeps the two-step tap.
+  const del = $("del");
+  if (del) {
+    let t0 = 0, raf = 0, done = false;
+    const HOLD = 1100;
+    const stop = () => { cancelAnimationFrame(raf); raf = 0; del.classList.remove("holding"); del.style.removeProperty("--p"); if (!done) del.textContent = "Delete my calendar"; };
+    const tick = () => {
+      const p = Math.min(1, (performance.now() - t0) / HOLD);
+      del.style.setProperty("--p", (p * 100).toFixed(1) + "%");
+      if (p < 1) { raf = requestAnimationFrame(tick); return; }
+      done = true; stop(); if (navigator.vibrate) navigator.vibrate(15);
+      const f = del.onclick; if (f) { f(); f(); }       // the existing handler: arm, then confirm
+      setTimeout(() => (done = false), 500);
+    };
+    del.addEventListener("pointerdown", (e) => { if (del.disabled || e.button > 0) return; t0 = performance.now(); done = false; del.classList.add("holding"); del.textContent = "Keep holding to delete…"; raf = requestAnimationFrame(tick); });
+    ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => del.addEventListener(ev, () => { if (raf) { const short = performance.now() - t0 < 250; stop(); if (short && ev === "pointerup") { const t = $("toast"); if (t) { t.textContent = "Press and hold to delete"; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 1800); } } } }));
+    del.addEventListener("contextmenu", (e) => e.preventDefault());
+    // A tap or click with a pointer is handled by the hold above; only keyboard presses reach the old two-step tap
+    document.addEventListener("click", (e) => { if (e.target.closest("#del") && e.detail > 0) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  }
+})();
+</script>
+
 </body>
 </html>

@@ -66,6 +66,23 @@
   .more { background:transparent; color:var(--accent); padding:8px 0 0; font-weight:500; font-size:14px; }
   .note { font-size:12.5px; color:var(--muted); margin:10px 2px 0; }
   .warn { background:#fdecea; color:#8a1c14; border-radius:10px; padding:10px; font-size:13.5px; margin-top:12px; }
+  /* Motion: sliding pill on the switches, rolling numbers, bars that grow. Off when Reduce Motion is on. */
+  .seg { position: relative; }
+  .seg .glide { position: absolute; top: 3px; bottom: 3px; left: 0; width: 0; border-radius: 8px; background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.12); pointer-events: none; }
+  .seg.has-glide button { position: relative; z-index: 1; }
+  .seg.has-glide button[aria-pressed="true"] { background: transparent; box-shadow: none; }
+  .odw { display: inline-flex; vertical-align: baseline; font-variant-numeric: tabular-nums; }
+  .odc { display: block; height: 1.15em; line-height: 1.15em; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); }
+  .odcol { display: block; transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+  .odcol > span { display: block; height: 1.15em; }
+  .odsr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (prefers-reduced-motion: no-preference) {
+    .seg .glide { transition: left .32s cubic-bezier(.3,1.25,.5,1), width .32s cubic-bezier(.3,1.25,.5,1); }
+    .list .meter i { animation: cfcGrow .6s cubic-bezier(.2,.8,.2,1) both; transform-origin: left; }
+    .chart svg path[fill] { transform-box: fill-box; transform-origin: bottom; animation: cfcRise .5s cubic-bezier(.2,.8,.2,1) both; }
+  }
+  @keyframes cfcGrow { from { transform: scaleX(0); } to { transform: none; } }
+  @keyframes cfcRise { from { transform: scaleY(0); } to { transform: none; } }
 </style>
 </head>
 <body>
@@ -362,5 +379,46 @@
   if (saved) open(saved);
 })();
 </script>
+<script>
+/* Motion for the Developer page: the pressed tab or range slides between buttons, and the tile numbers roll. */
+(() => {
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const after = (fn) => requestAnimationFrame(() => requestAnimationFrame(fn));
+  // Sliding pill
+  document.querySelectorAll(".seg").forEach((seg) => {
+    const g = document.createElement("span"); g.className = "glide"; seg.prepend(g); seg.classList.add("has-glide");
+    const place = () => { const b = seg.querySelector('button[aria-pressed="true"]'); if (!b || !b.offsetWidth) { g.style.opacity = 0; return; } g.style.opacity = 1; g.style.left = b.offsetLeft + "px"; g.style.width = b.offsetWidth + "px"; };
+    new MutationObserver(place).observe(seg, { attributes: true, subtree: true, attributeFilter: ["aria-pressed"] });
+    addEventListener("resize", place); new ResizeObserver(place).observe(seg); place();
+  });
+  // Rolling numbers: each digit rolls from its old value to the new one; commas stay put
+  function odo(el, text, prev) {
+    if (calm() || prev == null || prev === text || !/^[\d,]+$/.test(text) || !/^[\d,]+$/.test(prev)) { el._w = text; el.textContent = text; return; }
+    const H = 1.15, p = prev.replace(/,/g, "").padStart(text.replace(/,/g, "").length, " ").split("");
+    let k = 0;
+    const cells = [...text].map((ch) => {
+      if (ch === ",") return '<span class="odc">,</span>';
+      const was = p[k++] || " ", from = was === " " ? 0 : +was + 1;      // row 0 is blank, rows 1-10 are 0-9
+      return `<span class="odc"><span class="odcol" style="transform:translateY(${-from * H}em)"><span>&nbsp;</span>${[0,1,2,3,4,5,6,7,8,9].map((d) => `<span>${d}</span>`).join("")}</span></span>`;
+    });
+    el._w = el.textContent = "";
+    el.innerHTML = `<span class="odw" aria-hidden="true">${cells.join("")}</span><span class="odsr">${text}</span>`;
+    el._w = el.textContent;
+    const digits = text.replace(/,/g, "");
+    after(() => el.querySelectorAll(".odcol").forEach((c, j) => { c.style.transitionDelay = j * 40 + "ms"; c.style.transform = `translateY(${-(+digits[j] + 1) * H}em)`; }));
+  }
+
+  // Tile numbers roll to their new value when the range changes
+  ["tV", "tN", "tC", "tK"].forEach((id) => {
+    const el = document.getElementById(id); if (!el) return;
+    let last = el.textContent;
+    new MutationObserver(() => {
+      const t = el.textContent; if (t === el._w) return;
+      odo(el, t, last === "–" ? "0" : last); last = t;
+    }).observe(el, { childList: true, characterData: true, subtree: true });
+  });
+})();
+</script>
+
 </body>
 </html>
