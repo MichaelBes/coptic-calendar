@@ -190,6 +190,7 @@
   .odw { position: absolute; display: flex; font-variant-numeric: tabular-nums; pointer-events: none; }
   .odg, .odw, .odw span { color: inherit !important; font-size: inherit !important; font-weight: inherit !important; letter-spacing: inherit !important; }  /* digits look exactly like the final number while they roll */
   .odc { display: block; overflow: hidden; }
+  #barText .odc { -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); }  /* soft edges while the small count rolls; it returns to plain text when done */
   .odcol { display: block; transition: transform .9s cubic-bezier(.25,.1,.25,1); }
   .odcol > span { display: block; }
   @media (prefers-reduced-motion: no-preference) {
@@ -1765,8 +1766,21 @@ function cfcCountVisit(API) {
         c.classList.add("pop"); if (c.getAttribute("aria-pressed") === "true") c.classList.add("drew");
         if (!calm()) for (const x of G.children) {
           const a = before.get(nameOf(x)), b = x.getBoundingClientRect();
-          if (a && (a.left !== b.left || a.top !== b.top)) { const from = `translate(${a.left - b.left}px,${a.top - b.top}px)`; x.style.transform = from;   // start where it was (no flash at the new spot)
-            const an = x.animate([{ transform: from }, { transform: "none" }], { duration: 650, easing: "cubic-bezier(.4,0,.2,1)" }); an.onfinish = an.oncancel = () => { x.style.transform = ""; }; }
+          if (!a || (a.left === b.left && a.top === b.top)) continue;
+          const from = `translate(${a.left - b.left}px,${a.top - b.top}px)`;
+          x.style.transform = from;   // start where it was (no flash at the new spot)
+          const jump = x === c || Math.abs(a.left - b.left) > 40;      // the tapped saint, or one wrapping to another line
+          const an = !jump
+            // shifting along with the list: glide
+            ? x.animate([{ transform: from }, { transform: "none" }], { duration: 450, easing: "cubic-bezier(.4,0,.2,1)" })
+            // jumping across the list: fade out where it was, then fade in where it lands, so names never slide over each other
+            : x.animate([
+                { transform: from, opacity: 1 },
+                { transform: from, opacity: 0, offset: 0.2 },
+                { transform: "translateY(5px)", opacity: 0, offset: 0.3 },
+                { transform: "none", opacity: 1 },
+              ], { duration: 600, easing: "ease-out" });
+          an.onfinish = an.oncancel = () => { x.style.transform = ""; };
         }
       });
     }, true);
