@@ -1754,13 +1754,19 @@ function cfcCountVisit(API) {
 
   // Saint buttons: remember where each one was, then glide them to their new places, pulse the tapped one
   const G = $("groups");
+  // Run right after the page redraws the buttons, before the phone paints the screen,
+  // so the first frame already shows the buttons where they were (no one-frame flash).
+  let pending = null;
+  const soon = (fn) => { pending = fn; requestAnimationFrame(() => { if (pending === fn) { pending = null; fn(); } }); };
+  document.addEventListener("click", () => { const fn = pending; if (fn) { pending = null; fn(); } });
+
   if (G) {
     let before = null;
     const snap = () => { before = new Map(); for (const c of G.children) before.set(nameOf(c), c.getBoundingClientRect()); };
     G.addEventListener("click", (e) => {
       const chip = e.target.closest(".chip"); if (!chip) return;
       const name = nameOf(chip); snap();
-      after(() => {
+      soon(() => {
         const c = [...G.children].find((x) => nameOf(x) === name); if (!c) return;
         c.classList.remove("pop", "drew"); void c.offsetWidth;
         c.classList.add("pop"); if (c.getAttribute("aria-pressed") === "true") c.classList.add("drew");
