@@ -287,7 +287,7 @@
 
     "8-30|St. Mark, the Evangelist": "St. Mark the Apostle – Martyrdom",
     "2-30|The Appearance of the Holy Head of St. Mark the Evangelist and the Consecration of his Church": "St. Mark the Apostle – Appearance of His Head and Consecration of His Church",
-    "5-8|The Return of the Head of St. Mark the Apostle": "St. Mark the Apostle – Return of His Head",
+    "5-8|The Return of the Head of St. Mark the Apostle to Egypt": "St. Mark the Apostle – Return of His Head",
     "10-15|The Receiving of the Relics of St. Mark the Apostle, the Evangelist": "St. Mark the Apostle – Receiving of His Relics",
     "10-17|The Return of the Relics of St. Mark the Apostle to the New St. Mark Cathedral, Abbassia, Cairo": "St. Mark the Apostle – Return of His Relics to St. Mark Cathedral, Abbassia",
 
@@ -302,7 +302,7 @@
     "5-13|St. Demiana": "St. Demiana – Martyrdom",
     "9-12|The Consecration of the Church of St. Demiana": "St. Demiana – Consecration of Her Church",
 
-    "5-22|St. Anthony the Great": "St. Antony the Great – Departure",
+    "5-22|St. Antony the Great": "St. Antony the Great – Departure",
     "12-4|St. Anthony the Great (Antonius)": "St. Antony the Great – Consecration of His Church",
 
     "3-13|The Honorable Archangel Gabriel": "Archangel Gabriel – Commemoration",
@@ -325,10 +325,10 @@
     "1-30|The Commemoration of the Miracle that God Performed for St. Athanasius the Apostolic": "St. Athanasius the Apostolic – Commemoration of a Miracle",
 
     "11-7|St. Shenouda, the Archimandrite": "St. Shenouda the Archimandrite – Departure",
-    "4-1|The Consecration of the Church of Saint Abba Shenouda, the Archimandrite": "St. Shenouda the Archimandrite – Consecration of His Church",
+    "4-1|The Consecration of the Church of St. Abba Shenouda, the Archimandrite": "St. Shenouda the Archimandrite – Consecration of His Church",
 
     "7-27|St. Macarius the Great": "St. Macarius the Great – Departure",
-    "5-8|The Consecration of the Church of St. Macarius the Great": "St. Macarius the Great – Consecration of His Church",
+    "5-8|The Consecration of the Church of St. Macarius in Shiheet": "St. Macarius the Great – Consecration of His Church",
     "7-13|The Return of Sts. Macarius the Great and Macarius of Alexandria, from Exile": "St. Macarius the Great – Return from Exile (with St. Macarius of Alexandria)",
     "12-19|The Return of the Body of St. Macarius the Great to His Monastery in Scetis": "St. Macarius the Great – Return of His Body to Scetis",
 
@@ -339,7 +339,7 @@
     "1-15|St. Stephen the Archdeacon (Translocation of the Body)": "St. Stephen the Archdeacon – Translocation of His Body",
 
     "10-3|St. Abraam, Bishop of El Fayyom": "St. Abraam of Fayoum – Departure",
-    "5-9|St. Abraam, Bishop of El-Fayoum": "St. Abraam of Fayoum – Commemoration",
+    "5-9|St. Abraam, the Friend of Abba Gawarga": "St. Abraam of Fayoum – Commemoration",
   };
 
   const JOYOUS = "Joyous 29th – Monthly Commemoration";
@@ -379,7 +379,7 @@
     ["St. Mina (Mari Mina)", /Mari.?Mina/],
     ["St. Philopater Mercurius", /Philopater Mercurius|Abu.?S[ae]i?f/],
     ["St. Demiana", /^St\. Demiana$|Church of St\. Demiana$/],
-    ["St. Antony the Great", /Anthony the Great/],
+    ["St. Antony the Great", /Anth?ony the Great/],
     ["Archangel Gabriel", /Archangel Gabriel/],
     ["Archangel Raphael", /Archangel Raphael/],
     ["St. John the Baptist", /John the Baptist/, /Elizabeth/],
@@ -390,10 +390,10 @@
     ["St. Athanasius the Apostolic", /Athanasius,? the Apostolic/],
     ["St. Cyril of Alexandria", /Cyril of Alexandria/],
     ["St. Shenouda the Archimandrite", /Shenouda,? the Archimandrite|Abba Shenouda, the/, /Disciple/],
-    ["St. Macarius the Great", /Macarius the Great/],
+    ["St. Macarius the Great", /Macarius the Great|Church of St\. Macarius in Shiheet/],
     ["St. Marina", /Marina of Antioch|Martyr, St\. Marina/],
     ["St. Stephen the Archdeacon", /Stephen,? the Archdeacon/],
-    ["St. Abraam of Fayoum", /St\. Abraam, Bishop/],
+    ["St. Abraam of Fayoum", /St\. Abraam, (Bishop|the Friend of Abba Gawarga)/],
     ["St. Takla Haymanot", /Takla Haymanot/],
     ["St. Verena", /St\. Verena/],
     ["St. Abanoub (Apa-Noub)", /Apa-Noub of Nahisah/],
@@ -497,7 +497,7 @@
     "St. Poimen (Anba Baymon) the Hermit": "St. Poemen, the Hermit",
     "St. Daoud (David), the Prophet": "David the Prophet and King",
     "Lazarus, the Beloved of the Lord": "St. Lazarus, the Beloved",
-    "The Entrance of Saint Mary into the Temple at Jerusalem": "St. Mary, the Theotokos",
+    "The Entrance of St. Mary into the Temple at Jerusalem": "St. Mary, the Theotokos",
   };
   const plain = (t) => t.toLowerCase().replace(/\([^)]*\)/g, " ").replace(/\b(the|st|sts|saint|saints|abba|anba|of|and)\b/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
   // Synaxarium entries that step 1 (feasts of the Lord, fasts, Cross, Nayrouz, Paramoun, Joyous 29th) already adds:
