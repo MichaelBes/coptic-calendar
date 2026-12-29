@@ -3227,9 +3227,9 @@
   ],
   "4-21": [
     {
-      "name": "The Commemoration of the Virgin St. Mary, the Mother of God",
+      "name": "The Commemoration of the Pure Virgin St. Mary, the Theotokos",
       "nameArabic": "",
-      "summary": "This is the monthly commemoration of the Holy Virgin St. Mary, the Mother of God, kept on the twenty-first day of each Coptic month.",
+      "summary": "This is the monthly commemoration of the pure Virgin St. Mary, the Mother of God, kept on the twenty-first day of each Coptic month.",
       "hasHymn": true,
       "hymnIds": [
         "The Midnight Doxology",
@@ -3267,9 +3267,15 @@
       ]
     },
     {
-      "name": "St. Barnabas, One of the Seventy Apostles",
+      "name": "The Martyrdom of St. Barnabas, One of the Seventy Apostles",
       "nameArabic": "",
-      "summary": "St. Barnabas was one of the Seventy Apostles and a companion in the early preaching of the Gospel, known from the apostolic age as a Levite from Cyprus who shared in the mission to the nations. He preached Christ with boldness and endured opposition for the faith, particularly from those who rejected the Gospel in the place of his ministry. He was martyred for his confession of Christ, receiving the crown of martyrdom, and his body was afterward honored by the faithful, who commemorate his apostolic labor and martyrdom.",
+      "summary": "St. Barnabas, one of the Seventy Apostles, was martyred in 61 A.D. From the tribe of Levi, originally named Joses (Joseph), he was born in Cyprus and sent as a young man to Jerusalem, where he studied under Gamaliel together with Saul of Tarsus. He followed the Lord, was appointed one of the Seventy, and received the Holy Spirit at Pentecost; the apostles called him Barnabas, ‘son of encouragement.’ He sold his land and laid the money at the apostles' feet, introduced Saul to the Jerusalem disciples, and was later sent to Antioch, where he encouraged the believers, brought Saul from Tarsus, and taught with him for a whole year — the disciples were first called Christians there. Set apart with Saul by the Holy Spirit, he preached in Cyprus, Iconium, and Lystra, where a man crippled from birth was healed and the people tried to sacrifice to Barnabas as Zeus and Paul as Hermes, which they tore their clothes to stop. He also preached in Salamis, where hostile Jews stirred up a riot, seized, beat, and stoned him, dragged him outside the city, and burned his body — but when the fire went out, the believers found his body unharmed and buried it outside the city.",
+      "hasHymn": false
+    },
+    {
+      "name": "The Departure of Pope Timotheos III, the 60th Patriarch of Alexandria",
+      "nameArabic": "",
+      "summary": "Pope Timotheos III, the 60th Patriarch of Alexandria, departed in 467 A.D. A monk of the Monastery of St. Macarius, he was chosen for his piety and righteousness to be ordained priest and then bishop, and became Metropolitan of Alexandria. After Pope Timotheos II departed, the bishops, priests, and lay leaders agreed to enthrone him, and he was ordained Patriarch in 460 A.D. He devoted himself to preaching, teaching, and guiding his flock, teaching them to hold firmly to the Orthodox faith and to reject the teachings of Leo and the Tome of Leo. After seven years on the patriarchal throne, he departed in peace.",
       "hasHymn": false
     }
   ],
