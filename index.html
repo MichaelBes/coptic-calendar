@@ -247,9 +247,9 @@
   @keyframes cfcCk { from { stroke-dashoffset: 20; } }
   /* Jan 1: live match count beside the search, and shape audit (concentric corners, see-through borders, optical alignment) */
   .qpillBox { position: relative; height: 0; }
-  .qpill { position: absolute; right: 44px; top: 0; padding: 2px 8px; border-radius: 999px; background: var(--card); border: 1px solid var(--edge); color: var(--muted); font-size: 12px; font-weight: 500; line-height: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; opacity: 0; }
+  .qpill { position: absolute; right: 44px; top: 0; box-sizing: border-box; width: 100px; text-align: center; padding: 2px 8px; border-radius: 999px; background: var(--card); border: 1px solid var(--edge); color: var(--muted); font-size: 12px; font-weight: 500; line-height: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; opacity: 0; }
   .qpill.on { opacity: 1; }
-  #q::-webkit-search-cancel-button { margin-left: var(--qpw, 0px); }  /* room for the pill between the typed text and the clear button */
+  #q.hasPill::-webkit-search-cancel-button { margin-left: 122px; }  /* fixed room for the pill (100px wide) between the typed text and the clear button */
   .pickTag { border-radius: 19px; }               /* concentric with the round remove button: 11px radius + 8px padding */
   .chip { border-radius: 19px; text-align: left; } /* one line: still a full pill; two lines: soft corners and left-aligned text instead of a centred lozenge */
   dialog#syn { border-radius: 24px; }             /* rounder, to sit around the round buttons in its header */
@@ -2085,12 +2085,12 @@ function cfcCountVisit(API) {
   const place = () => { pill.style.top = (q.getBoundingClientRect().top - box.getBoundingClientRect().top + (q.offsetHeight - pill.offsetHeight) / 2) + "px"; };
   const sync = () => {
     const m = q.value.trim() && /^(\d+) match/.exec(count.textContent);
-    if (!m) { pill.classList.remove("on"); q.style.paddingRight = ""; q.style.removeProperty("--qpw"); return; }
+    if (!m) { pill.classList.remove("on"); q.classList.remove("hasPill"); q.style.paddingRight = ""; return; }
     const n = +m[1];
     pill.textContent = n === 0 ? "No matches" : n === 1 ? "1 match" : n + " matches";
     place(); pill.classList.add("on");
-    if (webkitX) q.style.setProperty("--qpw", (pill.offsetWidth + 14) + "px");   // typed text never runs under the pill
-    else q.style.paddingRight = (pill.offsetWidth + 56) + "px";
+    // fixed room, the same for any count, so typed text never runs under the pill or shifts as the number changes
+    if (webkitX) q.classList.add("hasPill"); else q.style.paddingRight = "164px";
   };
   new MutationObserver(sync).observe(count, { childList: true, characterData: true, subtree: true });
   q.addEventListener("input", sync);
