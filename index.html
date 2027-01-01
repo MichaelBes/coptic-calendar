@@ -255,6 +255,14 @@
   dialog#syn { border-radius: 24px; }             /* rounder, to sit around the round buttons in its header */
   .pickTag button { padding: 0 0 1px; }           /* the × glyph sits a touch low; lift it to the optical centre */
   @media (prefers-reduced-motion: no-preference) { .qpill { transition: opacity .2s ease; } }
+  /* Synaxarium dialog opens opaque (transform only) while only the dim layer's colour fades:
+     fading opacity on a container ghosts the page through the dialog, which reads as flicker. */
+  @keyframes synIn { from { transform: translateY(10px) scale(.985); } to { transform: none; } }
+  @keyframes synDim { from { background-color: rgba(20,10,8,0); } to { background-color: rgba(20,10,8,.45); } }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog#syn[open] { animation: synIn .28s cubic-bezier(.22,1,.36,1); }
+    dialog#syn[open]::backdrop { animation: synDim .2s ease-out; }
+  }
 </style>
 </head>
 <body>
