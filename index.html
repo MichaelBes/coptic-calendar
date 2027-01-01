@@ -227,6 +227,22 @@
   @keyframes cfcBreathe { 0%, 100% { opacity: .45; } 50% { opacity: .7; } }
   @keyframes cfcFadeIn { from { opacity: 0; } to { opacity: 1; } }
   @keyframes cfcSoftIn { from { opacity: .4; } to { opacity: 1; } }
+  /* Finishing touches (Jan 1): soft list edges, drawn checkmark, even wrapping, steady numbers, focus ring, easier taps, soft card shadows */
+  #list.fadeEdges { --ft: 0px; --fb: 0px; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--ft), #000 calc(100% - var(--fb)), transparent); mask-image: linear-gradient(to bottom, transparent, #000 var(--ft), #000 calc(100% - var(--fb)), transparent); }
+  .ck { display: inline-block; width: 15px; height: 15px; vertical-align: -2px; margin-left: 3px; }
+  .ck path { fill: none; stroke: var(--gold); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 20; stroke-dashoffset: 0; }
+  h1, h2, header p { text-wrap: balance; }
+  .sub, .row .n, .row .s, .faq p, .how p { text-wrap: pretty; }
+  .soonD b, .ev .d b, .synT div { font-variant-numeric: lining-nums tabular-nums; }
+  .soonIn, .row .m, .count { font-variant-numeric: tabular-nums; }
+  :where(button, a, summary, [tabindex]):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .chip, .pickTag button { position: relative; }
+  .chip::after { content: ""; position: absolute; inset: -4px -2px; border-radius: 999px; }
+  .pickTag button::after { content: ""; position: absolute; inset: -11px; border-radius: 50%; }
+  section { box-shadow: 0 1px 2px rgba(70,40,20,.05), 0 6px 18px -6px rgba(70,40,20,.10); }
+  @media (prefers-color-scheme: dark) { section { box-shadow: 0 1px 2px rgba(0,0,0,.25), 0 8px 20px -8px rgba(0,0,0,.45); } }
+  @media (prefers-reduced-motion: no-preference) { .ck.draw path { animation: cfcCk .5s .15s cubic-bezier(.2,.7,.2,1) both; } }
+  @keyframes cfcCk { from { stroke-dashoffset: 20; } }
 </style>
 </head>
 <body>
@@ -2001,6 +2017,47 @@ function cfcCountVisit(API) {
         a.onfinish = () => { if (anim !== a) return; anim = null; done(); };
       }
     });
+  }
+})();
+</script>
+<script>
+/* Finishing touches (Jan 1): soft fade at the ends of the saint list, and a gold checkmark that draws
+   itself once when the calendar is saved. Respects Reduce Motion. */
+(() => {
+  // 1. The saint list fades softly at the top or bottom only where there is more to scroll.
+  const list = document.getElementById("list");
+  if (list) {
+    list.classList.add("fadeEdges");
+    let raf = 0;
+    const edges = () => { raf = 0;
+      const more = list.scrollHeight > list.clientHeight + 2;
+      list.style.setProperty("--ft", more && list.scrollTop > 2 ? "28px" : "0px");
+      list.style.setProperty("--fb", more && list.scrollTop + list.clientHeight < list.scrollHeight - 2 ? "28px" : "0px"); };
+    const soon = () => { if (!raf) raf = requestAnimationFrame(edges); };
+    list.addEventListener("scroll", soon, { passive: true });
+    new MutationObserver(soon).observe(list, { childList: true });
+    if (window.ResizeObserver) new ResizeObserver(soon).observe(list);
+    edges();
+  }
+
+  // 2. "Your calendar is up to date ✓": the ✓ becomes a gold check that draws itself once,
+  //    only when it appears after a change (not every time the page opens).
+  const st = document.getElementById("subStatus");
+  if (st) {
+    const t0 = performance.now(); let last = "";
+    const CK = '<svg class="ck" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.6l3.2 3.1L13 4.6"/></svg>';
+    const swap = () => {
+      if (st.querySelector(".ck")) return;
+      const raw = st.textContent, i = raw.indexOf("\u2713");
+      const changed = last !== "" && raw !== last && performance.now() - t0 > 1500;
+      last = raw;
+      if (i < 0) return;
+      const esc = (x) => x.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+      st.innerHTML = esc(raw.slice(0, i).replace(/\s+$/, "")) + CK + esc(raw.slice(i + 1));
+      if (changed) st.querySelector(".ck").classList.add("draw");
+    };
+    new MutationObserver(swap).observe(st, { childList: true, characterData: true, subtree: true });
+    swap();
   }
 })();
 </script>
