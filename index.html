@@ -265,6 +265,20 @@
     dialog#syn[open] { animation: synIn .28s cubic-bezier(.22,1,.36,1); }
     dialog#syn[open]::backdrop { animation: synDim .2s ease-out; }
   }
+  /* Jan 1 (2): helpful "no matches", press feedback, gentle nudge on errors, left-aligned longer messages */
+  .noMatch { padding: 16px 8px 8px; text-align: center; color: var(--muted); font-size: 14px; text-wrap: balance; }
+  .noMatch button { margin-top: 6px; border: 1px solid var(--edge); background: var(--card); color: var(--accent); font: inherit; font-weight: 600; font-size: 14px; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  .noMatch small { display: block; margin-top: 8px; font-size: 12px; }
+  .sub.center.multi { text-align: left; }
+  @media (prefers-reduced-motion: no-preference) {
+    .noMatch { animation: cfcFadeIn .25s ease-out both; }
+    /* the separate "scale" property, so it never mixes with the saint glide's transform */
+    .btn, .noMatch button { transition: scale .22s cubic-bezier(.2,.9,.3,1.25); }
+    .chip { transition: background-color .2s, border-color .2s, color .2s, scale .22s cubic-bezier(.2,.9,.3,1.25); }
+    .btn:active:not(:disabled), .chip:active, .noMatch button:active { scale: .97; transition-duration: .08s; }
+    .toast.nudge { animation: cfcNudge .36s cubic-bezier(.36,.07,.19,.97); }
+  }
+  @keyframes cfcNudge { 20% { transform: translate(calc(-50% - 4px), 0); } 40% { transform: translate(calc(-50% + 4px), 0); } 60% { transform: translate(calc(-50% - 2px), 0); } 80% { transform: translate(calc(-50% + 2px), 0); } 100% { transform: translate(-50%, 0); } }
 </style>
 </head>
 <body>
@@ -318,7 +332,7 @@
     <div class="chips" id="groups"></div>
     <button class="linkbtn" id="moreSaints" type="button" hidden style="margin-top:10px"></button>
     <div class="picks" id="picks" hidden><div class="picksHead">Your picks</div><div class="pickTags" id="pickTags"></div></div>
-    <input class="search" id="q" type="search" placeholder="Search saints, e.g. Kyrillos, Abanoub, Martyr…" autocomplete="off">
+    <input class="search" id="q" type="search" placeholder="Search saints, e.g. Kyrillos, Abanoub, Martyr…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
     <div class="count" id="count"></div>
     <div class="list" id="list"></div>
   </section>
@@ -2106,6 +2120,77 @@ function cfcCountVisit(API) {
   q.addEventListener("input", sync);
   addEventListener("resize", () => { if (pill.classList.contains("on")) place(); });
   sync();
+})();
+</script>
+<script>
+/* Jan 1 (2): helpful "no matches" with the closest real saint name, return key closes the keyboard,
+   a gentle nudge on error messages, and wrapped status messages read left-aligned. */
+(() => {
+  const $ = (id) => document.getElementById(id), CC = window.CopticCore;
+  const q = $("q"), list = $("list"), count = $("count");
+
+  // Return key ("Search") just closes the keyboard; results are already showing.
+  if (q) q.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); q.blur(); } });
+
+  // 1. No matches: suggest the closest word found in real saint names (checked so it gives results).
+  if (q && list && count && CC) {
+    let saints = null, vocab = null, loading = null;
+    const plain = (t) => String(t).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]+/g, " ").trim();
+    const STOP = new Set("st sts the of and saint his her in".split(" "));
+    const load = () => loading || (loading = fetch("saints.json").then((r) => r.json()).then((d) => {
+      saints = CC.flattenSaints(d); vocab = new Map();
+      for (const s of saints) for (const w of s.name.split(/[^A-Za-z\u00C0-\u024F']+/)) {
+        const k = plain(w); if (k.length > 2 && !STOP.has(k)) { const v = vocab.get(k); vocab.set(k, { w: v ? v.w : w, f: (v ? v.f : 0) + 1 }); } }
+    }).catch(() => {}));
+    const lev = (a, b) => { let p = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[b.length]; };
+    const suggest = (text) => {
+      if (!vocab) return null;
+      const ws = plain(text).split(" ").filter((w) => w.length > 2 && !STOP.has(w)); if (!ws.length) return null;
+      const out = [];
+      for (const w of ws) { const lim = w.length <= 4 ? 1 : w.length <= 7 ? 2 : 3; let best = null, bd = 9;
+        for (const [k, v] of vocab) { const d = lev(w, k); if (d <= lim && (d < bd || (d === bd && v.f > best.f))) { bd = d; best = v; } }
+        if (!best) return null; out.push(best.w); }
+      const s = out.join(" ");
+      return saints.some((x) => CC.matches(x, s)) ? s : null;
+    };
+    const esc = (x) => x.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const show = () => {
+      const text = q.value.trim();
+      if (!text || !/^0 matches/.test(count.textContent) || list.querySelector(".noMatch") || list.children.length) return;
+      const sg = suggest(text);
+      list.innerHTML = `<div class="noMatch">No saints found for “${esc(text)}”.` +
+        (sg ? `<br>Did you mean <button type="button" data-s="${esc(sg)}">${esc(sg)}</button>?` : `<small>Try part of the name, like “Mary”, or a month, like “Koiak”.</small>`) + `</div>`;
+      if (!vocab) load().then(() => { if (list.querySelector(".noMatch") && q.value.trim() === text) { list.innerHTML = ""; show(); } });
+    };
+    new MutationObserver(show).observe(count, { childList: true, characterData: true, subtree: true });
+    q.addEventListener("input", show);
+    list.addEventListener("click", (e) => {
+      const b = e.target.closest(".noMatch button"); if (!b) return;
+      q.value = b.dataset.s; q.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  }
+
+  // 4. Error messages nudge side to side once (normal messages just fade in).
+  const t = $("toast");
+  if (t) {
+    const ERR = /went wrong|didn't work|didn't go through|couldn't|weren't allowed|not found|failed|error/i;
+    new MutationObserver(() => {
+      if (!t.classList.contains("on")) { if (t.classList.contains("nudge")) t.classList.remove("nudge"); return; }
+      if (ERR.test(t.textContent) && !t.classList.contains("nudge")) t.classList.add("nudge");
+    }).observe(t, { attributes: true, attributeFilter: ["class"], childList: true, characterData: true, subtree: true });
+    t.addEventListener("animationend", () => { if (t.classList.contains("nudge")) t.classList.remove("nudge"); });
+  }
+
+  // 5. Status messages under the Apple/Google buttons: centred on one line, left-aligned once they wrap.
+  const msgs = ["subStatus", "alertTip"].map($).filter(Boolean);
+  const align = () => msgs.forEach((m) => {
+    const lh = parseFloat(getComputedStyle(m).lineHeight) || 19;
+    const wraps = !m.hidden && !!m.textContent.trim() && m.getBoundingClientRect().height > lh * 1.5;
+    if (wraps !== m.classList.contains("multi")) m.classList.toggle("multi", wraps);
+  });
+  msgs.forEach((m) => new MutationObserver(align).observe(m, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["hidden"] }));
+  addEventListener("resize", align);
+  align();
 })();
 </script>
 
