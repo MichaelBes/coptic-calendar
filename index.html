@@ -211,20 +211,22 @@
   header { position: relative; }
   header::before { content: ""; position: absolute; left: 50%; top: -40px; width: 100vw; max-width: 420px; height: 320px; transform: translateX(-50%); background: radial-gradient(closest-side, rgba(184,137,46,.20), rgba(184,137,46,0)); pointer-events: none; z-index: -1; }
   /* Quiet polish: loading placeholders, button progress, smooth search results, soft toggle squash. Off with Reduce Motion. */
+  .skelRow { opacity: .55; pointer-events: none; }
   .skel { display: inline-block; height: 35px; border-radius: 999px; background: var(--line); opacity: .55; }
   .btn.working, .btn.done { position: relative; overflow: hidden; opacity: 1 !important; cursor: default; }
   .btn.working::after, .btn.done::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: var(--p, 0%); background: rgba(255,255,255,.55); border-radius: 0 2px 2px 0; transition: width .5s ease-out; }
   .btn.done::after { width: 100%; opacity: 0; transition: width .3s ease-out, opacity .4s ease .3s; }
   @media (prefers-reduced-motion: no-preference) {
     .skel { animation: cfcBreathe 1.4s ease-in-out infinite; }
-    .chip.fromSkel { animation: cfcFadeIn .35s ease-out both; animation-delay: var(--d, 0ms); }
-    #list > .fadeRow { animation: cfcFadeIn .28s ease-out both; animation-delay: var(--d, 0ms); }
+    .chip.fromSkel { animation: cfcFadeIn .35s ease-out both; }
+    #list > .fadeRow { animation: cfcSoftIn .22s ease-out both; }
     .sw i::after { transition: transform .22s cubic-bezier(.4,0,.2,1), width .16s ease; }
     .toggle:active .sw i::after { width: 23px; }
     .toggle:active .sw input:checked + i::after { transform: translateX(15px); }
   }
   @keyframes cfcBreathe { 0%, 100% { opacity: .45; } 50% { opacity: .7; } }
   @keyframes cfcFadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes cfcSoftIn { from { opacity: .4; } to { opacity: 1; } }
 </style>
 </head>
 <body>
@@ -1906,18 +1908,40 @@ function cfcCountVisit(API) {
   const $ = (id) => document.getElementById(id);
   const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // 1. Placeholders while the saints load, then the real buttons fade in where they were
+  // 0. Step 1 placeholder: the same rows the page is about to draw (greyed, not clickable), so the
+  //    section already has its real height and nothing below moves when the page finishes loading.
+  const cats = $("cats"), CC = window.CopticCore;
+  if (cats && !cats.children.length && CC && CC.CATEGORIES) {
+    cats.innerHTML = Object.values(CC.CATEGORIES).map((c) => `<label class="toggle skelRow" aria-hidden="true"><span class="t"><b>${c.label}</b><span>${c.hint}</span></span><span class="sw"><input type="checkbox" disabled tabindex="-1"><i></i></span></label>`).join("");
+    if (!calm()) new MutationObserver((m, o) => { if (cats.querySelector(".skelRow")) return; o.disconnect();
+      cats.querySelectorAll(".toggle").forEach((r) => r.animate([{ opacity: .55 }, { opacity: 1 }], { duration: 300, easing: "ease-out" })); }).observe(cats, { childList: true });
+  }
+
+  // 1. Placeholders while the saints load, sized like real saint buttons. When the real buttons arrive,
+  //    the section keeps its height for that first frame and eases to the new height, so nothing below jumps.
   const G = $("groups");
   if (G && !G.children.length) {
-    const widths = [132, 96, 150, 110, 84, 124, 140, 100, 118, 90];
-    G.innerHTML = widths.map((w) => `<span class="skel" style="width:${w}px" aria-hidden="true"></span>`).join("");
+    G.innerHTML = '<button class="chip" tabindex="-1" aria-hidden="true" style="visibility:hidden">A<small>1</small></button>';
+    const h = G.firstChild.offsetHeight || 35;                       // measured before anything is painted
+    const widths = [198, 320, 330, 155, 190, 102, 161, 161, 184, 110, 160, 152, 156];   // typical saint-button widths
+    G.innerHTML = widths.map((w) => `<span class="skel" style="width:${w}px;max-width:100%;height:${h}px" aria-hidden="true"></span>`).join("");
     const mo = new MutationObserver(() => {
       if (G.querySelector(".skel")) return;
       mo.disconnect();
+      const from = skelH, to = G.offsetHeight;
       if (calm()) return;
-      [...G.children].forEach((c, i) => { c.style.setProperty("--d", Math.min(i, 12) * 25 + "ms"); c.classList.add("fromSkel"); });
-      setTimeout(() => G.querySelectorAll(".fromSkel").forEach((c) => c.classList.remove("fromSkel")), 900);
+      if (Math.abs(to - from) > 1) {
+        G.style.overflow = "hidden"; G.style.height = from + "px";   // hold the old height in this frame
+        const a = G.animate([{ height: from + "px" }, { height: to + "px" }], { duration: 420, easing: "cubic-bezier(.4,0,.2,1)" });
+        a.onfinish = a.oncancel = () => { G.style.overflow = ""; G.style.height = ""; };
+      }
+      [...G.children].forEach((c) => c.classList.add("fromSkel"));
+      setTimeout(() => G.querySelectorAll(".fromSkel").forEach((c) => c.classList.remove("fromSkel")), 700);
     });
+    const more = $("moreSaints");
+    if (more && more.hidden) { more.hidden = false; more.style.visibility = "hidden"; more.textContent = "Show all saints";
+      new MutationObserver((m, o) => { o.disconnect(); more.style.visibility = ""; }).observe(more, { childList: true, characterData: true, subtree: true, attributes: true }); }
+    const skelH = G.offsetHeight;
     mo.observe(G, { childList: true });
   }
 
@@ -1952,24 +1976,30 @@ function cfcCountVisit(API) {
   }
   progress($("addApple")); progress($("gGo"));
 
-  // 3. Search: the results area grows and shrinks smoothly as you type, and new rows fade in.
-  //    Measured before the list redraws, animated in the next frame before anything is painted.
+  // 3. Search: the results area eases to its new height as you type. Only rows that weren't there
+  //    a keystroke ago fade in (softly, no stagger). A new keystroke mid-animation continues from the
+  //    height on screen right now, so nothing snaps. Everything happens before the frame is painted.
   const q = $("q"), list = $("list");
   if (q && list) {
-    let anim = null;
-    q.addEventListener("input", () => {
-      if (calm()) return;
-      const from = list.getBoundingClientRect().height;
-      requestAnimationFrame(() => {
-        if (anim) { anim.cancel(); anim = null; }
-        list.style.height = ""; const to = list.offsetHeight;
-        if (Math.abs(to - from) < 2) return;
-        list.style.overflow = "hidden"; list.style.height = from + "px";
-        const a = anim = list.animate([{ height: from + "px" }, { height: to + "px" }], { duration: 280, easing: "cubic-bezier(.4,0,.2,1)" });
-        [...list.children].slice(0, 8).forEach((r, i) => { r.style.setProperty("--d", i * 20 + "ms"); r.classList.add("fadeRow"); });
-        a.onfinish = () => { if (anim !== a) return; anim = null; list.style.overflow = ""; list.style.height = "";
-          list.querySelectorAll(".fadeRow").forEach((r) => r.classList.remove("fadeRow")); };
-      });
+    let anim = null, from = 0, before = new Set();
+    const keyOf = (r) => r.textContent.trim().slice(0, 80);
+    // capture phase: runs before the page redraws the list
+    q.addEventListener("input", () => { from = list.getBoundingClientRect().height; before = new Set([...list.children].map(keyOf)); }, true);
+    // bubble phase on the document: runs right after the page has redrawn the list, before it is painted
+    document.addEventListener("input", (e) => {
+      if (e.target !== q || calm()) return;
+      {
+        const cur = anim ? list.getBoundingClientRect().height : from;
+        list.style.overflow = "hidden"; list.style.height = cur + "px";   // hold what's on screen
+        if (anim) { const old = anim; anim = null; old.cancel(); }
+        const mh = parseFloat(getComputedStyle(list).maxHeight);
+        const to = Math.min(list.scrollHeight, isFinite(mh) ? mh : Infinity);   // new results, up to the list's max height
+        for (const r of list.children) if (!before.has(keyOf(r))) r.classList.add("fadeRow");
+        const done = () => { list.style.overflow = ""; list.style.height = ""; list.querySelectorAll(".fadeRow").forEach((r) => r.classList.remove("fadeRow")); };
+        if (Math.abs(to - cur) < 2) { setTimeout(() => { if (!anim) done(); }, 240); list.style.height = ""; list.style.overflow = ""; return; }
+        const a = anim = list.animate([{ height: cur + "px" }, { height: to + "px" }], { duration: 260, easing: "cubic-bezier(.4,0,.2,1)" });
+        a.onfinish = () => { if (anim !== a) return; anim = null; done(); };
+      }
     });
   }
 })();
