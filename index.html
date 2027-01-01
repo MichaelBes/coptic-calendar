@@ -210,6 +210,21 @@
   /* Soft ambient warmth behind the header */
   header { position: relative; }
   header::before { content: ""; position: absolute; left: 50%; top: -40px; width: 100vw; max-width: 420px; height: 320px; transform: translateX(-50%); background: radial-gradient(closest-side, rgba(184,137,46,.20), rgba(184,137,46,0)); pointer-events: none; z-index: -1; }
+  /* Quiet polish: loading placeholders, button progress, smooth search results, soft toggle squash. Off with Reduce Motion. */
+  .skel { display: inline-block; height: 35px; border-radius: 999px; background: var(--line); opacity: .55; }
+  .btn.working, .btn.done { position: relative; overflow: hidden; opacity: 1 !important; cursor: default; }
+  .btn.working::after, .btn.done::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: var(--p, 0%); background: rgba(255,255,255,.55); border-radius: 0 2px 2px 0; transition: width .5s ease-out; }
+  .btn.done::after { width: 100%; opacity: 0; transition: width .3s ease-out, opacity .4s ease .3s; }
+  @media (prefers-reduced-motion: no-preference) {
+    .skel { animation: cfcBreathe 1.4s ease-in-out infinite; }
+    .chip.fromSkel { animation: cfcFadeIn .35s ease-out both; animation-delay: var(--d, 0ms); }
+    #list > .fadeRow { animation: cfcFadeIn .28s ease-out both; animation-delay: var(--d, 0ms); }
+    .sw i::after { transition: transform .22s cubic-bezier(.4,0,.2,1), width .16s ease; }
+    .toggle:active .sw i::after { width: 23px; }
+    .toggle:active .sw input:checked + i::after { transform: translateX(15px); }
+  }
+  @keyframes cfcBreathe { 0%, 100% { opacity: .45; } 50% { opacity: .7; } }
+  @keyframes cfcFadeIn { from { opacity: 0; } to { opacity: 1; } }
 </style>
 </head>
 <body>
@@ -1884,6 +1899,82 @@ function cfcCountVisit(API) {
   }
 })();
 </script>
+<script>
+/* Quiet polish (Dec 31): saint buttons hand off from placeholders, Add buttons show progress,
+   search results grow smoothly, toggles squash softly (CSS). Respects Reduce Motion. */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // 1. Placeholders while the saints load, then the real buttons fade in where they were
+  const G = $("groups");
+  if (G && !G.children.length) {
+    const widths = [132, 96, 150, 110, 84, 124, 140, 100, 118, 90];
+    G.innerHTML = widths.map((w) => `<span class="skel" style="width:${w}px" aria-hidden="true"></span>`).join("");
+    const mo = new MutationObserver(() => {
+      if (G.querySelector(".skel")) return;
+      mo.disconnect();
+      if (calm()) return;
+      [...G.children].forEach((c, i) => { c.style.setProperty("--d", Math.min(i, 12) * 25 + "ms"); c.classList.add("fromSkel"); });
+      setTimeout(() => G.querySelectorAll(".fromSkel").forEach((c) => c.classList.remove("fromSkel")), 900);
+    });
+    mo.observe(G, { childList: true });
+  }
+
+  // 2. Add buttons: a thin progress line while the calendar is being set up, then "done"
+  function progress(btn) {
+    if (!btn) return;
+    btn.addEventListener("click", () => {
+      if (btn.disabled || btn.classList.contains("working")) return;
+      const label = btn.textContent, status = $("subStatus");
+      btn.classList.remove("done"); btn.classList.add("working"); btn.textContent = "Setting up…";
+      btn.style.setProperty("--p", "12%");
+      let p = 12; const creep = setInterval(() => { p += (85 - p) * 0.18; btn.style.setProperty("--p", p.toFixed(1) + "%"); }, 250);
+      let sawBusy = false;
+      const finish = () => {
+        clearInterval(creep); mo.disconnect();
+        const ok = !status || /up to date/.test(status.textContent);   // saved: the page says "up to date"
+        btn.classList.remove("working");
+        if (ok) {
+          btn.classList.add("done"); btn.textContent = "Opening Calendar ✓";
+          setTimeout(() => { btn.classList.remove("done"); btn.textContent = label; btn.style.removeProperty("--p"); }, 2600);
+        } else { btn.textContent = label; btn.style.removeProperty("--p"); }
+      };
+      const mo = new MutationObserver(() => {
+        const busy = /One moment/.test(status.textContent);
+        if (busy) sawBusy = true; else if (sawBusy) finish();
+      });
+      if (status) mo.observe(status, { childList: true, characterData: true, subtree: true });
+      // Already saved: nothing to wait for
+      setTimeout(() => { if (!sawBusy) finish(); }, 180);
+      setTimeout(() => { if (btn.classList.contains("working")) finish(); }, 20000);
+    });
+  }
+  progress($("addApple")); progress($("gGo"));
+
+  // 3. Search: the results area grows and shrinks smoothly as you type, and new rows fade in.
+  //    Measured before the list redraws, animated in the next frame before anything is painted.
+  const q = $("q"), list = $("list");
+  if (q && list) {
+    let anim = null;
+    q.addEventListener("input", () => {
+      if (calm()) return;
+      const from = list.getBoundingClientRect().height;
+      requestAnimationFrame(() => {
+        if (anim) { anim.cancel(); anim = null; }
+        list.style.height = ""; const to = list.offsetHeight;
+        if (Math.abs(to - from) < 2) return;
+        list.style.overflow = "hidden"; list.style.height = from + "px";
+        const a = anim = list.animate([{ height: from + "px" }, { height: to + "px" }], { duration: 280, easing: "cubic-bezier(.4,0,.2,1)" });
+        [...list.children].slice(0, 8).forEach((r, i) => { r.style.setProperty("--d", i * 20 + "ms"); r.classList.add("fadeRow"); });
+        a.onfinish = () => { if (anim !== a) return; anim = null; list.style.overflow = ""; list.style.height = "";
+          list.querySelectorAll(".fadeRow").forEach((r) => r.classList.remove("fadeRow")); };
+      });
+    });
+  }
+})();
+</script>
+
 
 </body>
 </html>
