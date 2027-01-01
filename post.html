@@ -38,6 +38,14 @@
   .story .name { font-size: 104px; margin-bottom: 40px; } .story .text { font-size: 42px; line-height: 1.5; }
   .story .also { margin-top: 36px; padding-top: 24px; } .story .also b { font-size: 24px; } .story .also div { font-size: 28px; } .story .foot { font-size: 36px; } .story .foot small { font-size: 28px; }
   .accent { position: absolute; left: 0; top: 0; bottom: 0; width: 18px; background: #7b1e2b; }
+
+  /* Behind-the-scenes baseline (same polish as the front page): no iOS tap flash,
+     press feedback, balanced headings, even numbers, visible keyboard focus. */
+  html { -webkit-tap-highlight-color: transparent; }
+  button:active:not(:disabled) { transform: scale(.98); }
+  h1, h2, h3 { text-wrap: balance; }
+  body { font-variant-numeric: tabular-nums; }
+  :where(button, a, summary, [tabindex]):focus-visible { outline: 2px solid #b8860b; outline-offset: 2px; }
 </style>
 </head>
 <body>

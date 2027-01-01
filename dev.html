@@ -84,6 +84,14 @@
   }
   @keyframes cfcGrow { from { transform: scaleX(0); } to { transform: none; } }
   @keyframes cfcRise { from { transform: scaleY(0); } to { transform: none; } }
+
+  /* Behind-the-scenes baseline (same polish as the front page): no iOS tap flash,
+     press feedback, balanced headings, even numbers, visible keyboard focus. */
+  html { -webkit-tap-highlight-color: transparent; }
+  button:active:not(:disabled) { transform: scale(.98); }
+  h1, h2, h3 { text-wrap: balance; }
+  body { font-variant-numeric: tabular-nums; }
+  :where(button, a, summary, [tabindex]):focus-visible { outline: 2px solid #b8860b; outline-offset: 2px; }
 </style>
 </head>
 <body>

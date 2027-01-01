@@ -51,6 +51,14 @@
   .cta small { display: block; font-weight: 400; opacity: .85; margin-top: 2px; }
   footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 24px; }
   footer a { color: inherit; }
+
+  /* Behind-the-scenes baseline (same polish as the front page): no iOS tap flash,
+     press feedback, balanced headings, even numbers, visible keyboard focus. */
+  html { -webkit-tap-highlight-color: transparent; }
+  button:active:not(:disabled) { transform: scale(.98); }
+  h1, h2, h3 { text-wrap: balance; }
+  body { font-variant-numeric: tabular-nums; }
+  :where(button, a, summary, [tabindex]):focus-visible { outline: 2px solid #b8860b; outline-offset: 2px; }
 </style>
 </head>
 <body>

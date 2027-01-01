@@ -92,6 +92,14 @@
   .toast { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); background: var(--ink); color: var(--card); padding: 9px 14px; border-radius: 10px; font-size: 13.5px; opacity: 0; transition: .25s; pointer-events: none; }
   .toast.on { opacity: 1; }
   footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 22px; }
+
+  /* Behind-the-scenes baseline (same polish as the front page): no iOS tap flash,
+     press feedback, balanced headings, even numbers, visible keyboard focus. */
+  html { -webkit-tap-highlight-color: transparent; }
+  button:active:not(:disabled) { transform: scale(.98); }
+  h1, h2, h3 { text-wrap: balance; }
+  body { font-variant-numeric: tabular-nums; }
+  :where(button, a, summary, [tabindex]):focus-visible { outline: 2px solid #b8860b; outline-offset: 2px; }
 </style>
 </head>
 <body>
